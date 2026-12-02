@@ -1,0 +1,125 @@
+/*
+ * GM WHITE：Gemini 配色。
+ * 只覆盖 white.css 里的变量，组件不动。
+ * 浅色：纯白底 + Gemini 的雾蓝灰（#f0f4f9）面板，强调色 Google 蓝 #0b57d0；
+ * 深色：#131314 底 + #1e1f20 面板，强调色浅蓝 #a8c7fa；
+ * 品牌光：Gemini 星光渐变 蓝 #4796e3 → 紫 #9177c7 → 玫红 #ca6673，只用在细边、光点和签名上。
+ */
+body {
+  --white-ice: #8ab4f8;
+  --white-mid: #9177c7;
+  --white-indigo: #4796e3;
+  --gm-sparkle: linear-gradient(90deg, #4796e3, #9177c7 55%, #ca6673);
+
+  --white-glass: #ffffff;
+  --white-rim: linear-gradient(135deg, rgba(71, 150, 227, 0.55), rgba(145, 119, 199, 0.45), rgba(202, 102, 115, 0.4));
+  --white-glow: rgba(71, 150, 227, 0.1);
+  --white-on-glass: #0b57d0;
+  --white-accent: #0b57d0;
+  --white-bubble-fill: linear-gradient(#e9eef6, #e9eef6);
+  --white-bubble-rim: linear-gradient(#e9eef6, #e9eef6);
+  --white-bubble-ink: #1f1f1f;
+  --white-bubble-glow: none;
+  --white-on-accent: #ffffff;
+  --white-caret: #4796e3;
+
+  --white-icon: #444746;
+  --white-icon-muted: #747775;
+  --white-icon-active: #0b57d0;
+  --white-icon-glow: rgba(11, 87, 208, 0.1);
+  --white-ripple: rgba(71, 150, 227, 0.7);
+  --white-ripple-glow: rgba(145, 119, 199, 0.25);
+
+  --dsw-alias-brand-primary: #0b57d0;
+  --dsw-alias-brand-text: #0b57d0;
+  --dsw-alias-button-primary-fill: #0b57d0;
+  --dsw-alias-button-primary-hover: #0842a0;
+  --dsw-specific-bubble: #ffffff;
+
+  --dsw-alias-bg-base: #ffffff;
+  --dsw-alias-bg-layer-2: #ffffff;
+  --dsw-alias-bg-layer-3: #ffffff;
+  --dsw-alias-border-l1: rgba(31, 31, 31, 0.06);
+  --dsw-alias-border-l2-darkmode-thin: rgba(31, 31, 31, 0.08);
+  --dsw-alias-border-l2: rgba(31, 31, 31, 0.12);
+  --dsw-alias-interactive-bg-hover: rgba(68, 71, 70, 0.08);
+  --dsw-alias-button-ghost-active-border: rgba(11, 87, 208, 0.3);
+  --dsw-alias-button-ghost-active-fill: #d3e3fd;
+  --dsw-alias-button-ghost-active-hover: #c2d7fb;
+  --dsw-alias-label-primary: #1f1f1f;
+  --dsw-alias-label-secondary: #444746;
+  --dsw-alias-label-tertiary: #747775;
+  --dsw-alias-label-caption: #8e918f;
+  --dsw-alias-markdown-code-block: #f0f4f9;
+  --dsw-alias-markdown-code-block-banner: #e9eef6;
+  --dsw-alias-markdown-inline-code: #f0f4f9;
+  --dsw-specific-input-major: #f0f4f9;
+  --dsw-specific-sidebar-fill: #f0f4f9;
+  --dsw-specific-sidebar-nav-item-hover: rgba(68, 71, 70, 0.08);
+  --dsw-specific-sidebar-nav-item-active-accent: #d3e3fd;
+}
+
+body[data-ds-dark-theme] {
+  --white-ice: #a8c7fa;
+  --white-mid: #b19ce3;
+  --white-indigo: #6aa6ef;
+
+  --white-glass: #1e1f20;
+  --white-rim: linear-gradient(135deg, rgba(71, 150, 227, 0.6), rgba(145, 119, 199, 0.5), rgba(202, 102, 115, 0.45));
+  --white-glow: rgba(71, 150, 227, 0.2);
+  --white-on-glass: #a8c7fa;
+  --white-accent: #a8c7fa;
+  --white-bubble-fill: linear-gradient(#333537, #333537);
+  --white-bubble-rim: linear-gradient(#333537, #333537);
+  --white-bubble-ink: #e3e3e3;
+  --white-bubble-glow: none;
+  --white-on-accent: #062e6f;
+  --white-caret: #a8c7fa;
+  --white-icon: #c4c7c5;
+  --white-icon-muted: #8e918f;
+  --white-icon-active: #a8c7fa;
+  --white-icon-glow: rgba(168, 199, 250, 0.16);
+  --white-ripple: rgba(168, 199, 250, 0.9);
+  --white-ripple-glow: rgba(145, 119, 199, 0.45);
+
+  --dsw-alias-bg-base: #131314;
+  --dsw-alias-bg-layer-2: #1e1f20;
+  --dsw-alias-bg-layer-3: #282a2c;
+  --dsw-alias-bg-skeleton: rgba(227, 227, 227, 0.06);
+  --dsw-alias-border-inverted: rgba(227, 227, 227, 0.06);
+  --dsw-alias-border-l1: rgba(227, 227, 227, 0.06);
+  --dsw-alias-border-l2-darkmode-thin: rgba(227, 227, 227, 0.08);
+  --dsw-alias-border-l2: rgba(227, 227, 227, 0.12);
+  --dsw-alias-border-l3: rgba(227, 227, 227, 0.16);
+  --dsw-alias-brand-primary: #a8c7fa;
+  --dsw-alias-brand-text: #a8c7fa;
+  --dsw-alias-button-primary-fill: #a8c7fa;
+  --dsw-alias-button-primary-hover: #c2d7fb;
+  --dsw-alias-button-elevated-fill: #1e1f20;
+  --dsw-alias-button-ghost-active-border: rgba(168, 199, 250, 0.4);
+  --dsw-alias-button-ghost-active-fill: #004a77;
+  --dsw-alias-button-ghost-active-hover: #0b5a8f;
+  --dsw-alias-interactive-bg-active: rgba(227, 227, 227, 0.1);
+  --dsw-alias-interactive-bg-hover: rgba(227, 227, 227, 0.08);
+  --dsw-alias-interactive-bg-hover-accent: rgba(168, 199, 250, 0.16);
+  --dsw-alias-label-primary: #e3e3e3;
+  --dsw-alias-label-secondary: #c4c7c5;
+  --dsw-alias-label-tertiary: #8e918f;
+  --dsw-alias-label-caption: #747775;
+  --dsw-alias-label-dimmed: #444746;
+  --dsw-alias-markdown-citation: #282a2c;
+  --dsw-alias-markdown-code-block-banner: #282a2c;
+  --dsw-alias-markdown-code-block: #1e1f20;
+  --dsw-alias-markdown-inline-code: #282a2c;
+  --dsw-alias-markdown-placeholder: #1e1f20;
+  --dsw-alias-markdown-tag: #282a2c;
+  --dsw-alias-toast-bg: #303134;
+  --dsw-alias-tooltip-bg: #303134;
+  --dsw-specific-bubble: #1e1f20;
+  --dsw-specific-input-major: #1e1f20;
+  --dsw-specific-login-input: #1e1f20;
+  --dsw-specific-selector: #282a2c;
+  --dsw-specific-sidebar-fill: #1e1f20;
+  --dsw-specific-sidebar-nav-item-active-accent: #004a77;
+  --dsw-specific-sidebar-nav-item-hover: rgba(227, 227, 227, 0.08);
+}
