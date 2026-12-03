@@ -16,7 +16,7 @@ const IconFree = () => (
   </svg>
 )
 
-const KEY = 'chat-demo:intro-ack'
+const KEY = 'gmwhite:intro-ack'
 
 /** 第一次使用说明是否已经点过「我已知晓」（新用户为 false） */
 export const acknowledged = () => {

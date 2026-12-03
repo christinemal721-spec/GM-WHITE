@@ -112,7 +112,7 @@ export type ContextDebug = {
   tokens: number
 }
 
-const UNREAD_KEY = 'chat-demo:unread'
+const UNREAD_KEY = 'gmwhite:unread'
 
 const readUnread = (): Record<string, true> => {
   try {

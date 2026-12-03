@@ -16,7 +16,7 @@ import styles from './IntroNotice.module.css'
 
 /** 当前这条更新公告对应的版本；改了内容就换版本号，老用户会再看到一次 */
 const NOTICE_VERSION = '1.1.2'
-const KEY = 'chat-demo:update-notice'
+const KEY = 'gmwhite:update-notice'
 
 const readSeen = () => {
   try {

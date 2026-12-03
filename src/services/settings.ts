@@ -30,19 +30,19 @@ type Settings = {
 }
 
 const KEYS = {
-  apiKey: 'chat-demo:api-key',
-  locale: 'chat-demo:locale',
-  location: 'chat-demo:location',
-  themePreference: 'chat-demo:theme-preference',
-  ttsVoice: 'chat-demo:tts-voice',
-  fontSize: 'chat-demo:font-size',
-  soundEffects: 'chat-demo:sound-effects',
-  autoCollapseThinking: 'chat-demo:auto-collapse-thinking',
-  autoCompact: 'chat-demo:auto-compact',
-  autoBackup: 'chat-demo:auto-backup',
-  thinking: 'chat-demo:thinking',
-  search: 'chat-demo:search',
-  siderCollapsed: 'chat-demo:sider-collapsed',
+  apiKey: 'gmwhite:api-key',
+  locale: 'gmwhite:locale',
+  location: 'gmwhite:location',
+  themePreference: 'gmwhite:theme-preference',
+  ttsVoice: 'gmwhite:tts-voice',
+  fontSize: 'gmwhite:font-size',
+  soundEffects: 'gmwhite:sound-effects',
+  autoCollapseThinking: 'gmwhite:auto-collapse-thinking',
+  autoCompact: 'gmwhite:auto-compact',
+  autoBackup: 'gmwhite:auto-backup',
+  thinking: 'gmwhite:thinking',
+  search: 'gmwhite:search',
+  siderCollapsed: 'gmwhite:sider-collapsed',
 } as const
 
 const read = (key: string) => {
