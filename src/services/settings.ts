@@ -11,18 +11,22 @@ export type ThemePreference = 'light' | 'dark' | 'system'
 export type FontSize = 'xsmall' | 'small' | 'standard' | 'large' | 'xlarge'
 
 export type ApiProtocol = 'deepseek' | 'openai'
+export type ApiSource = 'deepseek' | 'siliconflow' | 'custom'
 
 const FONT_SIZES: FontSize[] = ['xsmall', 'small', 'standard', 'large', 'xlarge']
 
-const DEFAULT_API_BASE = __API_ORIGIN__
+const DEEPSEEK_API_BASE = __API_ORIGIN__
+const SILICONFLOW_API_BASE = 'https://api.siliconflow.cn/v1'
 const DEFAULT_MODEL = 'deepseek-flash'
 
-export const defaultApiBase = () => DEFAULT_API_BASE
+export const defaultApiBase = () => DEEPSEEK_API_BASE
 
-/** 本机设置，存 localStorage：API Key、API 地址、模型、语言、主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
+/** 本机设置，存 localStorage：API Key、API 来源、模型、语言、主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
 type Settings = {
   apiKey: string | null
-  /** 自定义 API 地址；留空使用默认地址 */
+  /** API 来源：DeepSeek 官方 / 硅基流动 / 其他（自行填写地址） */
+  apiSource: ApiSource
+  /** 「其他」来源的自定义地址 */
   apiBaseUrl: string
   /** 当前选用的模型名（来自接口的模型列表） */
   model: string
@@ -42,6 +46,7 @@ type Settings = {
 
 const KEYS = {
   apiKey: 'gmwhite:api-key',
+  apiSource: 'gmwhite:api-source',
   apiBaseUrl: 'gmwhite:api-base-url',
   model: 'gmwhite:model',
   locale: 'gmwhite:locale',
@@ -134,10 +139,34 @@ const initialFontSize = (): FontSize => {
   return FONT_SIZES.includes(saved as FontSize) ? (saved as FontSize) : 'standard'
 }
 
+const normalizedBase = (raw: string) => {
+  const trimmed = raw.trim()
+  if (!trimmed) {
+    return ''
+  }
+  return (/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`).replace(/\/+$/, '')
+}
+
 const initialApiBaseUrl = (): string => read(KEYS.apiBaseUrl) ?? ''
+
+const initialApiSource = (): ApiSource => {
+  const saved = read(KEYS.apiSource)
+  if (saved === 'deepseek' || saved === 'siliconflow' || saved === 'custom') {
+    return saved
+  }
+  const base = normalizedBase(read(KEYS.apiBaseUrl) ?? '')
+  if (!base || base === normalizedBase(DEEPSEEK_API_BASE)) {
+    return 'deepseek'
+  }
+  if (base === normalizedBase(SILICONFLOW_API_BASE)) {
+    return 'siliconflow'
+  }
+  return 'custom'
+}
 
 export const useSettings = create<Settings>(() => ({
   apiKey: read(KEYS.apiKey),
+  apiSource: initialApiSource(),
   apiBaseUrl: initialApiBaseUrl(),
   model: initialModel(),
   locale: initialLocale(),
@@ -156,27 +185,46 @@ export const useSettings = create<Settings>(() => ({
   siderCollapsed: read(KEYS.siderCollapsed) === 'true',
 }))
 
+/** 预设来源的接口地址；「其他」返回空字符串 */
+export const presetApiBase = (source: ApiSource): string => {
+  if (source === 'deepseek') {
+    return DEEPSEEK_API_BASE
+  }
+  if (source === 'siliconflow') {
+    return SILICONFLOW_API_BASE
+  }
+  return ''
+}
+
 /** 当前生效的 API 地址（补全协议头、去掉末尾斜杠） */
 export const resolveApiBase = (
-  state: Pick<Settings, 'apiBaseUrl'> = useSettings.getState()
+  state: Pick<Settings, 'apiSource' | 'apiBaseUrl'> = useSettings.getState()
 ): string => {
-  const raw = state.apiBaseUrl.trim()
-  if (!raw) {
-    return DEFAULT_API_BASE
+  if (state.apiSource === 'deepseek') {
+    return normalizedBase(DEEPSEEK_API_BASE)
   }
-  return (/^https?:\/\//i.test(raw) ? raw : `https://${raw}`).replace(/\/+$/, '')
+  if (state.apiSource === 'siliconflow') {
+    return normalizedBase(SILICONFLOW_API_BASE)
+  }
+  return normalizedBase(state.apiBaseUrl) || normalizedBase(DEEPSEEK_API_BASE)
 }
 
 /**
- * 只有构建期的 DeepSeek 官方地址走它专属的 Anthropic 兼容扩展接口；
- * 其他地址统一按 OpenAI 兼容的 /chat/completions 调用（硅基流动等）。
+ * DeepSeek 官方来源走它专属的 Anthropic 兼容扩展接口；
+ * 硅基流动和其他自定义地址统一按 OpenAI 兼容的 /chat/completions 调用。
  */
 export const resolveApiProtocol = (
-  state: Pick<Settings, 'apiBaseUrl'> = useSettings.getState()
+  state: Pick<Settings, 'apiSource' | 'apiBaseUrl'> = useSettings.getState()
 ): ApiProtocol => {
+  if (state.apiSource === 'deepseek') {
+    return 'deepseek'
+  }
+  if (state.apiSource === 'siliconflow') {
+    return 'openai'
+  }
   try {
     const base = new URL(resolveApiBase(state))
-    const official = new URL(DEFAULT_API_BASE)
+    const official = new URL(DEEPSEEK_API_BASE)
     const basePath = base.pathname.replace(/\/+$/, '')
     const officialPath = official.pathname.replace(/\/+$/, '')
     return base.hostname === official.hostname && basePath === officialPath ? 'deepseek' : 'openai'
@@ -234,6 +282,11 @@ export const setAutoCollapseThinking = (autoCollapseThinking: boolean) => {
 export const setApiKey = (apiKey: string | null) => {
   write(KEYS.apiKey, apiKey)
   useSettings.setState({ apiKey })
+}
+
+export const setApiSource = (apiSource: ApiSource) => {
+  write(KEYS.apiSource, apiSource)
+  useSettings.setState({ apiSource })
 }
 
 export const setApiBaseUrl = (apiBaseUrl: string) => {

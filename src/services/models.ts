@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { translate } from '../i18n/index.js'
 import { request } from './api/client.js'
-import { resolveApiBase, useSettings } from './settings.js'
+import { resolveApiBase, setModel, useSettings } from './settings.js'
 
 type ModelListState = {
   ids: string[]
@@ -76,6 +76,10 @@ export const useModels = create<ModelListState>((set, get) => ({
         return
       }
       set({ ids, loading: false, error: null, loadedKey: key })
+      // 当前模型已不在这个接口的列表里时，先选第一个，至少能直接开始对话
+      if (!ids.includes(useSettings.getState().model)) {
+        setModel(ids[0])
+      }
     } catch (error) {
       set({
         ids: [],

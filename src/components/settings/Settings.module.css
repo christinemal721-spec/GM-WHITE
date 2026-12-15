@@ -218,9 +218,68 @@
   min-width: 0;
 }
 
-.modelSelect {
-  flex: 1 1 auto;
-  min-width: 0;
+.modelGroups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.modelGroup {
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 14px;
+  background-color: var(--dsw-alias-bg-base);
+}
+
+.modelGroupHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background-color: var(--dsw-specific-selector);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.modelGroupCount {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.modelGroupList {
+  display: flex;
+  flex-direction: column;
+}
+
+.modelChoice {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+  word-break: break-word;
+  cursor: pointer;
+}
+
+.modelChoice:hover {
+  background-color: var(--dsw-alias-interactive-bg-hover);
+}
+
+.modelChoiceActive {
+  background-color: var(--dsw-alias-button-ghost-active-fill);
+  color: var(--dsw-alias-brand-text);
 }
 
 .apiKeySaved,
