@@ -1,5 +1,12 @@
-export type ModelEntry = { id: string; name: string; pro: boolean }
+export type ModelEntry = { id: string; name: string; pro: boolean; recommended: boolean }
 export type ModelGroup = { key: string; label: string; models: ModelEntry[] }
+
+/** 新版 DeepSeek-V4.1-Flash（含 1017 等后缀）标记为推荐 */
+export const isRecommendedModel = (modelId: string): boolean =>
+  modelId
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+    .includes('deepseekv41flash')
 
 /** 厂商内部 key → 展示名 */
 const GROUP_LABELS: Record<string, string> = {
@@ -126,8 +133,15 @@ const inferVendor = (name: string): string => {
 
 const infoFor = (id: string) => {
   const parsed = parseModelId(id)
+  const recommended = isRecommendedModel(id)
   if (isToolModel(parsed.vendor, parsed.name)) {
-    return { key: TOOLS_GROUP_KEY, label: '工具模型', name: parsed.name, pro: parsed.pro }
+    return {
+      key: TOOLS_GROUP_KEY,
+      label: '工具模型',
+      name: parsed.name,
+      pro: parsed.pro,
+      recommended,
+    }
   }
   let key = parsed.vendor ? VENDOR_ALIASES[parsed.vendor.toLowerCase()] : undefined
   if (!key && parsed.vendor) {
@@ -137,7 +151,7 @@ const infoFor = (id: string) => {
     key = inferVendor(parsed.name) || '__other__'
   }
   const label = key === '__other__' ? '其他' : (GROUP_LABELS[key] ?? (parsed.vendor || key))
-  return { key, label, name: parsed.name, pro: parsed.pro }
+  return { key, label, name: parsed.name, pro: parsed.pro, recommended }
 }
 
 /** 模型名里 `提供商/模型` 的展示名；带 Pro/ 前缀时附上 Pro 标记 */
@@ -152,7 +166,12 @@ export const groupModels = (ids: readonly string[]): ModelGroup[] => {
   for (const id of ids) {
     const info = infoFor(id)
     const group = map.get(info.key) ?? { label: info.label, models: [] }
-    group.models.push({ id, name: info.name, pro: info.pro })
+    group.models.push({
+      id,
+      name: info.name,
+      pro: info.pro,
+      recommended: info.recommended,
+    })
     map.set(info.key, group)
   }
   const priority = (key: string) => {

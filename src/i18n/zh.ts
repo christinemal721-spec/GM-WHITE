@@ -274,6 +274,7 @@ export const zh = {
   modelPickerEmpty: '没有匹配的模型',
   modelToolsGroup: '工具模型',
   modelToolsDisabled: '非对话模型，不能用于聊天',
+  modelRecommended: '推荐',
   apiKeyPlaceholder: '请输入 API Key',
   apiKeyVerifying: '正在验证...',
   confirm: '确定',

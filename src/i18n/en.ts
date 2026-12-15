@@ -279,6 +279,7 @@ export const en = {
   modelPickerEmpty: 'No matching models',
   modelToolsGroup: 'Tool models',
   modelToolsDisabled: 'Not a chat model',
+  modelRecommended: 'Recommended',
   apiKeyPlaceholder: 'Enter API Key',
   apiKeyVerifying: 'Verifying...',
   confirm: 'Confirm',

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { useModels } from '../../services/models.js'
-import { modelDisplayName } from '../../services/modelGroups.js'
+import { isRecommendedModel, modelDisplayName } from '../../services/modelGroups.js'
 import {
   resolveApiBase,
   setApiBaseUrl,
@@ -81,6 +81,9 @@ export const ApiEndpointField = () => {
           <span className={styles.currentModelName} title={modelDisplayName(model)}>
             {modelDisplayName(model)}
           </span>
+          {isRecommendedModel(model) ? (
+            <span className={styles.modelRecommended}>{t('modelRecommended')}</span>
+          ) : null}
         </div>
         {pickerOpen ? <ModelPicker onClose={() => setPickerOpen(false)} /> : null}
       </div>

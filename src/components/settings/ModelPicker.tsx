@@ -182,6 +182,9 @@ export const ModelPicker = ({ onClose }: { onClose: () => void }) => {
                         onClick={() => setDraftModel(entry.id)}
                       >
                         <span className={styles.modelChoiceName}>{entry.name}</span>
+                        {entry.recommended ? (
+                          <span className={styles.modelRecommended}>{t('modelRecommended')}</span>
+                        ) : null}
                         {entry.pro ? <span className={styles.modelPro}>Pro</span> : null}
                         {draftModel === entry.id ? <IconCheckOutline16 /> : null}
                       </button>

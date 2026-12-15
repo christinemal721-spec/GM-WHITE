@@ -84,11 +84,17 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       .flatMap((group) =>
         group.models.map((entry) => ({
           value: entry.id,
-          label: entry.pro ? `${entry.name} · Pro` : entry.name,
+          label: [
+            entry.name,
+            entry.recommended ? t('modelRecommended') : '',
+            entry.pro ? 'Pro' : '',
+          ]
+            .filter(Boolean)
+            .join(' · '),
           group: group.label,
         }))
       )
-  }, [model, modelIds])
+  }, [model, modelIds, t])
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const textareaWrapperRef = useRef<HTMLDivElement>(null)
