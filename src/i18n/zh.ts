@@ -268,6 +268,7 @@ export const zh = {
     '只保存在本机。硅基流动等 OpenAI 兼容服务填 https://api.siliconflow.cn/v1；模型列表从 {url} 获取。',
   modelListEmpty: '没有获取到模型',
   modelListLoadFailed: '获取模型列表失败',
+  modelSaved: '已选择模型',
   apiKeyPlaceholder: '请输入 API Key',
   apiKeyVerifying: '正在验证...',
   confirm: '确定',

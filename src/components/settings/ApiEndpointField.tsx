@@ -7,7 +7,7 @@ import {
   IconChevronRightOutline14,
 } from '../base/icons.js'
 import { useModels } from '../../services/models.js'
-import { groupModels } from '../../services/modelGroups.js'
+import { groupModels, modelDisplayName } from '../../services/modelGroups.js'
 import {
   resolveApiBase,
   setApiBaseUrl,
@@ -18,6 +18,7 @@ import {
 } from '../../services/settings.js'
 import { Button } from '../base/Button.js'
 import { Select } from '../base/Select.js'
+import { showToast } from '../base/toastState.js'
 import styles from './Settings.module.css'
 
 /** API 来源 + 模型列表；DeepSeek / 硅基流动预设地址，其他可自行填写。 */
@@ -31,12 +32,18 @@ export const ApiEndpointField = () => {
   const loading = useModels((state) => state.loading)
   const error = useModels((state) => state.error)
   const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set())
+  // 先选中候选模型，按「确定」后才真正保存
+  const [draftModel, setDraftModel] = useState(model)
 
   useEffect(() => {
     if (apiKey && (source !== 'custom' || baseUrl.trim())) {
       void useModels.getState().load()
     }
   }, [apiKey, source])
+
+  useEffect(() => {
+    setDraftModel(model)
+  }, [model])
 
   useEffect(() => {
     if (!model) {
@@ -144,12 +151,12 @@ export const ApiEndpointField = () => {
                           type="button"
                           className={clsx(
                             styles.modelChoice,
-                            model === entry.id && styles.modelChoiceActive
+                            draftModel === entry.id && styles.modelChoiceActive
                           )}
-                          onClick={() => setModel(entry.id)}
+                          onClick={() => setDraftModel(entry.id)}
                         >
                           <span>{entry.name}</span>
-                          {model === entry.id ? <IconCheckOutline16 /> : null}
+                          {draftModel === entry.id ? <IconCheckOutline16 /> : null}
                         </button>
                       ))}
                     </div>
@@ -163,6 +170,22 @@ export const ApiEndpointField = () => {
             {loading ? t('settingsModelRefreshLoading') : t('settingsModelPlaceholder')}
           </div>
         )}
+        {groups.length > 0 ? (
+          <div className={styles.modelActions}>
+            <span className={styles.modelSelected} title={draftModel}>
+              {modelDisplayName(draftModel)}
+            </span>
+            <Button
+              disabled={!draftModel || draftModel === model}
+              onClick={() => {
+                setModel(draftModel)
+                showToast(t('modelSaved'))
+              }}
+            >
+              {t('confirm')}
+            </Button>
+          </div>
+        ) : null}
         <div className={styles.description}>
           {error ? error : t('settingsModelNote', { url: `${currentBase}/models` })}
         </div>

@@ -273,6 +273,7 @@ export const en = {
     'Saved on this device. For OpenAI-compatible services such as SiliconFlow, use https://api.siliconflow.cn/v1; the list comes from {url}.',
   modelListEmpty: 'No models returned',
   modelListLoadFailed: 'Failed to load models',
+  modelSaved: 'Model selected',
   apiKeyPlaceholder: 'Enter API Key',
   apiKeyVerifying: 'Verifying...',
   confirm: 'Confirm',
