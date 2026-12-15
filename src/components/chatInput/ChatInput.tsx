@@ -275,7 +275,33 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       <div className={styles.functionRow}>
         {/* 模型切换 / 深度思考 / 智能搜索开关，tooltip 在按钮上方 */}
         <div ref={togglesRef} className={styles.toggles}>
-          {apiSource === 'deepseek' ? null : (
+          {apiSource === 'deepseek' ? (
+            <Tooltip content={t('modelSwitch')}>
+              <div className={styles.modelSwitch} role="group" aria-label={t('modelSwitch')}>
+                <button
+                  type="button"
+                  className={clsx(styles.modelOption, model === 'deepseek-v4-pro' && styles.selected)}
+                  aria-pressed={model === 'deepseek-v4-pro'}
+                  onClick={() => {
+                    setModel('deepseek-v4-pro')
+                    if (search) {
+                      showToast(t('proNoSearchTip'))
+                    }
+                  }}
+                >
+                  Pro
+                </button>
+                <button
+                  type="button"
+                  className={clsx(styles.modelOption, model === 'deepseek-flash' && styles.selected)}
+                  aria-pressed={model === 'deepseek-flash'}
+                  onClick={() => setModel('deepseek-flash')}
+                >
+                  Flash
+                </button>
+              </div>
+            </Tooltip>
+          ) : (
             <Select
               ariaLabel={t('modelSwitch')}
               className={styles.modelSelect}

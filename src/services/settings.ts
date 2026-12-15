@@ -170,7 +170,12 @@ export const useSettings = create<Settings>(() => {
     apiKey: read(KEYS.apiKey),
     apiSource,
     apiBaseUrl: initialApiBaseUrl(),
-    model: apiSource === 'deepseek' ? DEFAULT_MODEL : initialModel(),
+    model:
+      apiSource === 'deepseek'
+        ? initialModel() === 'deepseek-v4-pro'
+          ? 'deepseek-v4-pro'
+          : DEFAULT_MODEL
+        : initialModel(),
     locale: initialLocale(),
     location: initialLocation(),
     themePreference: initialThemePreference(),
@@ -290,9 +295,12 @@ export const setApiKey = (apiKey: string | null) => {
 export const setApiSource = (apiSource: ApiSource) => {
   write(KEYS.apiSource, apiSource)
   useSettings.setState({ apiSource })
-  // DeepSeek 官方固定用 deepseek-flash，不在界面显示模型列表
+  // DeepSeek 官方只接受 Pro / Flash 两档；从其他来源切过来时重置为 Flash
   if (apiSource === 'deepseek') {
-    setModel(DEFAULT_MODEL)
+    const current = useSettings.getState().model
+    if (current !== 'deepseek-v4-pro' && current !== DEFAULT_MODEL) {
+      setModel(DEFAULT_MODEL)
+    }
   }
 }
 

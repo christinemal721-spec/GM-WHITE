@@ -267,7 +267,8 @@ export const en = {
   settingsApiSourceSiliconflow: 'SiliconFlow',
   settingsApiSourceCustom: 'Other (enter a URL)',
   settingsApiSourceAddress: 'Endpoint: {url}',
-  settingsDeepseekFixedModel: 'DeepSeek official uses {model}',
+  settingsDeepseekFixedModel:
+    'DeepSeek official uses {model}; switch Pro / Flash in the chat input',
   settingsApiBaseUrl: 'API base URL',
   settingsApiBaseUrlPlaceholder: 'Enter the provider URL, e.g. https://api.siliconflow.cn/v1',
   settingsModel: 'Model',

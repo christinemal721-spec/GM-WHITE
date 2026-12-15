@@ -260,7 +260,7 @@ export const zh = {
   settingsApiSourceSiliconflow: '硅基流动',
   settingsApiSourceCustom: '其他（自行填写地址）',
   settingsApiSourceAddress: '接口地址：{url}',
-  settingsDeepseekFixedModel: 'DeepSeek 官方固定使用 {model}',
+  settingsDeepseekFixedModel: 'DeepSeek 官方当前使用 {model}，可在输入框切换 Pro / Flash',
   settingsApiBaseUrl: 'API 地址',
   settingsApiBaseUrlPlaceholder: '填写服务商地址，例如 https://api.siliconflow.cn/v1',
   settingsModel: '模型',
