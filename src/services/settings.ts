@@ -164,26 +164,29 @@ const initialApiSource = (): ApiSource => {
   return 'custom'
 }
 
-export const useSettings = create<Settings>(() => ({
-  apiKey: read(KEYS.apiKey),
-  apiSource: initialApiSource(),
-  apiBaseUrl: initialApiBaseUrl(),
-  model: initialModel(),
-  locale: initialLocale(),
-  location: initialLocation(),
-  themePreference: initialThemePreference(),
-  ttsVoice: initialTtsVoice(),
-  fontSize: initialFontSize(),
-  // 未设置过时默认开启
-  soundEffects: read(KEYS.soundEffects) !== 'false',
-  // 未设置过时默认关闭
-  autoCollapseThinking: read(KEYS.autoCollapseThinking) === 'true',
-  autoCompact: read(KEYS.autoCompact) === 'true',
-  autoBackup: read(KEYS.autoBackup) === 'true',
-  thinking: read(KEYS.thinking) === 'true',
-  search: read(KEYS.search) === 'true',
-  siderCollapsed: read(KEYS.siderCollapsed) === 'true',
-}))
+export const useSettings = create<Settings>(() => {
+  const apiSource = initialApiSource()
+  return {
+    apiKey: read(KEYS.apiKey),
+    apiSource,
+    apiBaseUrl: initialApiBaseUrl(),
+    model: apiSource === 'deepseek' ? DEFAULT_MODEL : initialModel(),
+    locale: initialLocale(),
+    location: initialLocation(),
+    themePreference: initialThemePreference(),
+    ttsVoice: initialTtsVoice(),
+    fontSize: initialFontSize(),
+    // 未设置过时默认开启
+    soundEffects: read(KEYS.soundEffects) !== 'false',
+    // 未设置过时默认关闭
+    autoCollapseThinking: read(KEYS.autoCollapseThinking) === 'true',
+    autoCompact: read(KEYS.autoCompact) === 'true',
+    autoBackup: read(KEYS.autoBackup) === 'true',
+    thinking: read(KEYS.thinking) === 'true',
+    search: read(KEYS.search) === 'true',
+    siderCollapsed: read(KEYS.siderCollapsed) === 'true',
+  }
+})
 
 /** 预设来源的接口地址；「其他」返回空字符串 */
 export const presetApiBase = (source: ApiSource): string => {
@@ -287,6 +290,10 @@ export const setApiKey = (apiKey: string | null) => {
 export const setApiSource = (apiSource: ApiSource) => {
   write(KEYS.apiSource, apiSource)
   useSettings.setState({ apiSource })
+  // DeepSeek 官方固定用 deepseek-flash，不在界面显示模型列表
+  if (apiSource === 'deepseek') {
+    setModel(DEFAULT_MODEL)
+  }
 }
 
 export const setApiBaseUrl = (apiBaseUrl: string) => {

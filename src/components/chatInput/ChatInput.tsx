@@ -275,20 +275,22 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       <div className={styles.functionRow}>
         {/* 模型切换 / 深度思考 / 智能搜索开关，tooltip 在按钮上方 */}
         <div ref={togglesRef} className={styles.toggles}>
-          <Select
-            ariaLabel={t('modelSwitch')}
-            className={styles.modelSelect}
-            value={model}
-            options={modelOptions}
-            placeholder={t('settingsModelPlaceholder')}
-            onChange={(next) => {
-              setModel(next)
-              if (!openAi && next === 'deepseek-v4-pro' && search) {
-                showToast(t('proNoSearchTip'))
-              }
-            }}
-            onOpen={() => void useModels.getState().load()}
-          />
+          {apiSource === 'deepseek' ? null : (
+            <Select
+              ariaLabel={t('modelSwitch')}
+              className={styles.modelSelect}
+              value={model}
+              options={modelOptions}
+              placeholder={t('settingsModelPlaceholder')}
+              onChange={(next) => {
+                setModel(next)
+                if (!openAi && next === 'deepseek-v4-pro' && search) {
+                  showToast(t('proNoSearchTip'))
+                }
+              }}
+              onOpen={() => void useModels.getState().load()}
+            />
+          )}
           <Tooltip content={canThink ? t('deactivatedThinkTooltip') : t('openAiNoThinkTooltip')}>
             <button
               type="button"

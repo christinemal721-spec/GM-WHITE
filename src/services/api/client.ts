@@ -111,9 +111,70 @@ export type BalanceInfo = {
   balance_infos?: BalanceItem[]
 }
 
-/** 查询账户余额（不产生费用）。 */
+type SiliconFlowBalanceResponse = {
+  code?: number
+  message?: string
+  data?: {
+    balance?: string
+    chargeBalance?: string
+    totalBalance?: string
+    status?: string
+  }
+}
+
+const SILICONFLOW_RETIRED_BALANCE_CODE = 20092
+
+/** 查询当前 API 来源的账户余额（不产生费用）。DeepSeek 与硅基流动的接口格式不同。 */
 export const fetchBalance = async (apiKey: string, signal?: AbortSignal): Promise<BalanceInfo> => {
-  const response = await request(`${resolveApiBase()}/user/balance`, {
+  const base = resolveApiBase()
+  const source = useSettings.getState().apiSource
+  if (source === 'siliconflow') {
+    let response: Response
+    try {
+      response = await request(`${base}/user/info`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${apiKey}` },
+        signal,
+      })
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        (error.status === 410 ||
+          error.message.includes(String(SILICONFLOW_RETIRED_BALANCE_CODE)))
+      ) {
+        throw new ApiError('protocol', { key: 'balanceSiliconflowRetired' }, error.status)
+      }
+      throw error
+    }
+    const body = (await response.json()) as SiliconFlowBalanceResponse
+    if (body.code === SILICONFLOW_RETIRED_BALANCE_CODE) {
+      throw new ApiError(
+        'protocol',
+        { key: 'balanceSiliconflowRetired' },
+        response.status
+      )
+    }
+    if (body.code !== undefined && body.code !== 20000) {
+      throw new ApiError('protocol', body.message || `HTTP ${response.status}`, response.status)
+    }
+    const data = body.data
+    if (!data) {
+      return { is_available: false, balance_infos: [] }
+    }
+    const currency = new URL(base).hostname.endsWith('siliconflow.com') ? 'USD' : 'CNY'
+    return {
+      is_available: data.status === undefined || data.status === 'normal',
+      balance_infos: [
+        {
+          currency,
+          total_balance: data.totalBalance ?? data.balance ?? '0',
+          granted_balance: data.balance ?? '',
+          topped_up_balance: data.chargeBalance ?? '',
+        },
+      ],
+    }
+  }
+  const response = await request(`${base}/user/balance`, {
     method: 'GET',
     headers: { Authorization: `Bearer ${apiKey}` },
     signal,

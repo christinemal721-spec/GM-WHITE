@@ -24,7 +24,7 @@ export const ApiEndpointField = () => {
   const [pickerOpen, setPickerOpen] = useState(false)
 
   useEffect(() => {
-    if (apiKey && (source !== 'custom' || baseUrl.trim())) {
+    if (source !== 'deepseek' && apiKey && (source !== 'custom' || baseUrl.trim())) {
       void useModels.getState().load()
     }
   }, [apiKey, source])
@@ -71,21 +71,29 @@ export const ApiEndpointField = () => {
             {t('settingsApiSourceAddress', { url: currentBase })}
           </div>
         )}
-        <div className={styles.modelRow}>
-          <div className={styles.label}>{t('settingsModel')}</div>
-          <Button variant="outlined" size="m" onClick={() => setPickerOpen(true)}>
-            {t('settingsModelChange')}
-          </Button>
-        </div>
-        <div className={styles.currentModel}>
-          <span className={styles.currentModelName} title={modelDisplayName(model)}>
-            {modelDisplayName(model)}
-          </span>
-          {isRecommendedModel(model) ? (
-            <span className={styles.modelRecommended}>{t('modelRecommended')}</span>
-          ) : null}
-        </div>
-        {pickerOpen ? <ModelPicker onClose={() => setPickerOpen(false)} /> : null}
+        {source === 'deepseek' ? (
+          <div className={styles.description}>
+            {t('settingsDeepseekFixedModel', { model: modelDisplayName(model) })}
+          </div>
+        ) : (
+          <>
+            <div className={styles.modelRow}>
+              <div className={styles.label}>{t('settingsModel')}</div>
+              <Button variant="outlined" size="m" onClick={() => setPickerOpen(true)}>
+                {t('settingsModelChange')}
+              </Button>
+            </div>
+            <div className={styles.currentModel}>
+              <span className={styles.currentModelName} title={modelDisplayName(model)}>
+                {modelDisplayName(model)}
+              </span>
+              {isRecommendedModel(model) ? (
+                <span className={styles.modelRecommended}>{t('modelRecommended')}</span>
+              ) : null}
+            </div>
+            {pickerOpen ? <ModelPicker onClose={() => setPickerOpen(false)} /> : null}
+          </>
+        )}
       </div>
     </div>
   )

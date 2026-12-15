@@ -145,7 +145,11 @@ export const en = {
   devCredits: 'Credits',
   devCreditsDescription: 'Tools used to build this app, and copyright',
   devCreditsView: 'View',
-  balanceNote: 'Balance lookup and top-up only support the official DeepSeek API',
+  balanceNoteDeepseek: 'Balance lookup and top-up only support the official DeepSeek API',
+  balanceNoteSiliconflow:
+    'Check your SiliconFlow balance; if the API is unavailable, view it in the SiliconFlow console',
+  balanceSiliconflowRetired:
+    'The SiliconFlow balance API is no longer available. Please view it in the SiliconFlow console.',
   deleteRound: 'Delete this Q&A round',
   deleteRoundsToolbar: 'Select Q&A rounds to delete',
   deleteRoundsSelected: '{count} Q&A round(s) selected',
@@ -263,6 +267,7 @@ export const en = {
   settingsApiSourceSiliconflow: 'SiliconFlow',
   settingsApiSourceCustom: 'Other (enter a URL)',
   settingsApiSourceAddress: 'Endpoint: {url}',
+  settingsDeepseekFixedModel: 'DeepSeek official uses {model}',
   settingsApiBaseUrl: 'API base URL',
   settingsApiBaseUrlPlaceholder: 'Enter the provider URL, e.g. https://api.siliconflow.cn/v1',
   settingsModel: 'Model',

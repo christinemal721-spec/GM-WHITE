@@ -24,7 +24,6 @@ import { fetchBalance, type BalanceInfo } from '../../services/api/client.js'
 import { regionCodes, getRegionName, provinces } from '../../services/location.js'
 import {
   isChineseBrowser,
-  resolveApiProtocol,
   setLocale,
   setLocation,
   setThemePreference,
@@ -101,8 +100,7 @@ const SettingsContent = ({
       setSection(next.value)
     }
   })
-  // 切换分组不丢失正在输入的 API Key 与导入状态
-  const apiProtocol = useSettings((state) => resolveApiProtocol(state))
+  const apiSource = useSettings((state) => state.apiSource)
   const apiKeyEditor = useApiKeyEditor()
   const historyDelete = useHistoryDelete()
   const replacingHistory = useChatStore((state) => state.importingHistory)
@@ -162,7 +160,9 @@ const SettingsContent = ({
             <>
               <ApiEndpointField />
               <ApiKeyField editor={apiKeyEditor} />
-              {apiProtocol === 'deepseek' ? <BalanceSetting /> : null}
+              {apiSource === 'deepseek' || apiSource === 'siliconflow' ? (
+                <BalanceSetting source={apiSource} />
+              ) : null}
               <ImportHistory historyImport={historyImport} disabled={historyBusy} />
               <ExportHistory disabled={historyBusy} />
               <AutoBackupSetting />
@@ -880,13 +880,18 @@ const SettingCell = ({
   )
 }
 
-/** 查询账户余额，并提供 DeepSeek 充值入口。 */
-const BalanceSetting = () => {
+/** 查询账户余额，并提供对应来源的充值入口。 */
+const BalanceSetting = ({ source }: { source: 'deepseek' | 'siliconflow' }) => {
   const t = useTranslate()
   const apiKey = useSettings((state) => state.apiKey)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState<Status>(null)
   const [info, setInfo] = useState<BalanceInfo | null>(null)
+
+  useEffect(() => {
+    setInfo(null)
+    setStatus(null)
+  }, [source])
 
   const query = async () => {
     if (!apiKey) {
@@ -914,7 +919,7 @@ const BalanceSetting = () => {
   return (
     <SettingCell
       label={t('balance')}
-      note={t('balanceNote')}
+      note={t(source === 'siliconflow' ? 'balanceNoteSiliconflow' : 'balanceNoteDeepseek')}
       description={
         balances.length
           ? balances.map((item) => `${item.currency} ${item.total_balance}`).join(' · ')
@@ -937,7 +942,13 @@ const BalanceSetting = () => {
             size="m"
             className={styles.cellButton}
             onClick={() =>
-              window.open('https://platform.deepseek.com/top_up', '_blank', 'noopener')
+              window.open(
+                source === 'siliconflow'
+                  ? 'https://cloud.siliconflow.cn/expensebill'
+                  : 'https://platform.deepseek.com/top_up',
+                '_blank',
+                'noopener'
+              )
             }
           >
             {t('topUp')}
