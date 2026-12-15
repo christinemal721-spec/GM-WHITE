@@ -13,6 +13,7 @@ import {
 } from '../attachments.js'
 import { UnsupportedImageError } from '../imageFormat.js'
 import { resolveApiProtocol, useSettings } from '../settings.js'
+import { supportsVision } from '../modelCapabilities.js'
 import { appendBranch, getVisibleMessages, normalizeSession, selectVersion } from './branches.js'
 import * as db from './db.js'
 import { deleteRoundsFromSession } from './deleteRounds.js'
@@ -1486,6 +1487,8 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         const requestModel = resolveRecordedModel(initial.model, settings)
         // Pro 不支持 latest_reminder 扩展角色，也不支持服务端工具和自动标题
         const proModel = !openAi && requestModel === 'deepseek-v4-pro'
+        // OpenAI 兼容来源无法从接口拿到视觉能力；按模型名判断，纯文本模型直接跳过图片
+        const supportsImages = openAi ? supportsVision(requestModel) : !proModel
         // Pro / OpenAI 兼容接口不支持 latest_reminder，不生成这个快照；其余模型续写沿用原快照
         const latestReminder =
           proModel || openAi
@@ -1548,7 +1551,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           initial.thinking ?? false,
           latestReminder,
           getSession(sessionId),
-          !proModel
+          supportsImages
         )
         // Pro / OpenAI 兼容接口不支持 latest_reminder 角色：历史里旧快照也一并剔除
         const messages =

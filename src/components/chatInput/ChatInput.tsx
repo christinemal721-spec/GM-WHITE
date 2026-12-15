@@ -17,6 +17,7 @@ import {
 } from '../../services/settings.js'
 import { useModels } from '../../services/models.js'
 import { groupModels, TOOLS_GROUP_KEY } from '../../services/modelGroups.js'
+import { supportsVision } from '../../services/modelCapabilities.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { sendMessage, stopReply, useChatStore } from '../../services/chat/store.js'
 import {
@@ -73,6 +74,8 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const canThink = !openAi || apiSource === 'siliconflow'
   // 只有 DeepSeek 官方的 Pro 模型有这些限制；其他模型按各自能力处理
   const proModel = !openAi && model === 'deepseek-v4-pro'
+  // 纯文本模型（如 DeepSeek-V3.2）不发送图片；DeepSeek 官方仍按 Pro 特殊处理
+  const imagesSupported = openAi ? supportsVision(model) : !proModel
   const modelIds = useModels((state) => state.ids)
   const modelOptions = useMemo(() => {
     const ids = model && !modelIds.includes(model) ? [model, ...modelIds] : modelIds
@@ -116,10 +119,10 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       return
     }
     let accepted = files
-    if (proModel) {
+    if (!imagesSupported) {
       const images = accepted.filter((file) => isImage(resolveMimeType(file)))
       if (images.length > 0) {
-        showToast(t('proNoImage'))
+        showToast(t(proModel ? 'proNoImage' : 'modelNoImage'))
         accepted = accepted.filter((file) => !isImage(resolveMimeType(file)))
       }
     }
@@ -188,8 +191,8 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     ) {
       return
     }
-    if (proModel && getDraft(sessionId).attachments.some((item) => item.isImage)) {
-      showToast(t('proNoImageTip'))
+    if (!imagesSupported && getDraft(sessionId).attachments.some((item) => item.isImage)) {
+      showToast(t(proModel ? 'proNoImageTip' : 'modelNoImageTip'))
       return
     }
     // 文本与上传完成态由提交动作读取最新快照，不使用上一次渲染的草稿。
