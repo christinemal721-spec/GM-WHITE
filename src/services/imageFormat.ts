@@ -87,6 +87,21 @@ const isMpoJpeg = async (blob: Blob): Promise<boolean> => {
 /** 最长边：模型要求长、宽都不超过 4096 像素；再大也看不出区别，还容易超出 iOS 的画布上限 */
 const MAX_SIDE = 4096
 
+/** 复用旧 file_id 前检查本地原图是否超过上传尺寸上限；解不开时返回 undefined，保留原 ID。 */
+export const isOversizedImage = async (blob: Blob): Promise<boolean | undefined> => {
+  let decoded: Awaited<ReturnType<typeof decode>>
+  try {
+    decoded = await decode(blob)
+  } catch {
+    return undefined
+  }
+  try {
+    return Math.max(decoded.width, decoded.height) > MAX_SIDE
+  } finally {
+    decoded.close()
+  }
+}
+
 const decode = async (blob: Blob): Promise<{ source: CanvasImageSource; width: number; height: number; close: () => void }> => {
   try {
     const bitmap = await createImageBitmap(blob)

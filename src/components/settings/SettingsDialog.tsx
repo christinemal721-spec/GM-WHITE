@@ -61,7 +61,9 @@ import {
  */
 export const SettingsDialog = () => {
   const open = useSettingsDialog((state) => state.open)
-  return open ? <SettingsContent /> : null
+  // 导入状态放在弹窗外面，关闭设置再打开仍能看到进度
+  const historyImport = useHistoryImport()
+  return open ? <SettingsContent historyImport={historyImport} /> : null
 }
 
 const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode }[] = [
@@ -73,7 +75,11 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
   { value: 'data', label: 'settingDialogAsideDataOptionLabel', icon: <IconDataOutline16 /> },
 ]
 
-const SettingsContent = () => {
+const SettingsContent = ({
+  historyImport,
+}: {
+  historyImport: ReturnType<typeof useHistoryImport>
+}) => {
   const t = useTranslate()
   // 打开时按调用方指定的分组选中，之后在弹窗内切换
   const [section, setSectionState] = useState(() => useSettingsDialog.getState().section)
@@ -98,7 +104,6 @@ const SettingsContent = () => {
   // 切换分组不丢失正在输入的 API Key 与导入状态
   const apiProtocol = useSettings((state) => resolveApiProtocol(state))
   const apiKeyEditor = useApiKeyEditor()
-  const historyImport = useHistoryImport()
   const historyDelete = useHistoryDelete()
   const replacingHistory = useChatStore((state) => state.importingHistory)
   const historyBusy = historyImport.busy || historyDelete.busy || replacingHistory
@@ -112,6 +117,9 @@ const SettingsContent = () => {
         mainClassName={styles.dialogMain}
         onClose={() => {
           if (!historyDelete.busy) {
+            if (!historyImport.busy) {
+              historyImport.dismiss()
+            }
             closeSettings()
           }
         }}
@@ -998,7 +1006,22 @@ const useHistoryImport = () => {
     setSkipSnapshot(false)
   }
 
-  return { file, skipSnapshot, busy, status, select: setFile, cancel, confirm }
+  const dismiss = () => {
+    setFile(null)
+    setSkipSnapshot(false)
+    setStatus(null)
+  }
+
+  return {
+    file,
+    skipSnapshot,
+    busy,
+    status,
+    select: setFile,
+    cancel,
+    dismiss,
+    confirm,
+  }
 }
 
 /** 导入 = 覆盖：用选中文件替换本地全部会话与附件。 */
