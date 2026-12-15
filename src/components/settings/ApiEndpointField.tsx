@@ -155,7 +155,8 @@ export const ApiEndpointField = () => {
                           )}
                           onClick={() => setDraftModel(entry.id)}
                         >
-                          <span>{entry.name}</span>
+                          <span className={styles.modelChoiceName}>{entry.name}</span>
+                          {entry.pro ? <span className={styles.modelPro}>Pro</span> : null}
                           {draftModel === entry.id ? <IconCheckOutline16 /> : null}
                         </button>
                       ))}

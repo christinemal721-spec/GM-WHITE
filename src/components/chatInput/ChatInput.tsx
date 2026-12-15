@@ -77,7 +77,11 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const modelOptions = useMemo(() => {
     const ids = model && !modelIds.includes(model) ? [model, ...modelIds] : modelIds
     return groupModels(ids).flatMap((group) =>
-      group.models.map((entry) => ({ value: entry.id, label: entry.name, group: group.label }))
+      group.models.map((entry) => ({
+        value: entry.id,
+        label: entry.pro ? `${entry.name} · Pro` : entry.name,
+        group: group.label,
+      }))
     )
   }, [model, modelIds])
   const fileInputRef = useRef<HTMLInputElement>(null)

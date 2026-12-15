@@ -328,6 +328,23 @@
   color: var(--dsw-alias-brand-primary);
 }
 
+.modelChoiceName {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.modelPro {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background-color: var(--dsw-alias-button-ghost-active-fill);
+  color: var(--dsw-alias-brand-primary);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
 .modelChoice:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
