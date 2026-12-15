@@ -1,6 +1,11 @@
 import clsx from 'clsx'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
+import {
+  IconCheckOutline16,
+  IconChevronDownOutline14,
+  IconChevronRightOutline14,
+} from '../base/icons.js'
 import { useModels } from '../../services/models.js'
 import { groupModels } from '../../services/modelGroups.js'
 import {
@@ -25,12 +30,35 @@ export const ApiEndpointField = () => {
   const ids = useModels((state) => state.ids)
   const loading = useModels((state) => state.loading)
   const error = useModels((state) => state.error)
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set())
 
   useEffect(() => {
     if (apiKey && (source !== 'custom' || baseUrl.trim())) {
       void useModels.getState().load()
     }
   }, [apiKey, source])
+
+  useEffect(() => {
+    if (!model) {
+      return
+    }
+    const group = groupModels([model])[0]
+    if (group) {
+      setOpenGroups((prev) => (prev.has(group.key) ? prev : new Set(prev).add(group.key)))
+    }
+  }, [model])
+
+  const toggleGroup = (key: string) => {
+    setOpenGroups((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) {
+        next.delete(key)
+      } else {
+        next.add(key)
+      }
+      return next
+    })
+  }
 
   const groups = groupModels(ids)
   const currentBase = resolveApiBase(useSettings.getState())
@@ -75,8 +103,8 @@ export const ApiEndpointField = () => {
             {t('settingsApiSourceAddress', { url: currentBase })}
           </div>
         )}
-        <div className={styles.label}>{t('settingsModel')}</div>
         <div className={styles.modelRow}>
+          <div className={styles.label}>{t('settingsModel')}</div>
           <Button
             variant="outlined"
             size="m"
@@ -88,29 +116,47 @@ export const ApiEndpointField = () => {
         </div>
         {groups.length > 0 ? (
           <div className={styles.modelGroups}>
-            {groups.map((group) => (
-              <div key={group.key} className={styles.modelGroup}>
-                <div className={styles.modelGroupHead}>
-                  <span>{group.label}</span>
-                  <span className={styles.modelGroupCount}>{group.models.length}</span>
-                </div>
-                <div className={styles.modelGroupList}>
-                  {group.models.map((entry) => (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      className={clsx(
-                        styles.modelChoice,
-                        model === entry.id && styles.modelChoiceActive
+            {groups.map((group) => {
+              const open = openGroups.has(group.key)
+              return (
+                <div key={group.key} className={styles.modelGroup}>
+                  <button
+                    type="button"
+                    className={styles.modelGroupHead}
+                    aria-expanded={open}
+                    onClick={() => toggleGroup(group.key)}
+                  >
+                    <span className={styles.modelGroupName}>{group.label}</span>
+                    <span className={styles.modelGroupMeta}>
+                      <span className={styles.modelGroupCount}>{group.models.length}</span>
+                      {open ? (
+                        <IconChevronDownOutline14 />
+                      ) : (
+                        <IconChevronRightOutline14 />
                       )}
-                      onClick={() => setModel(entry.id)}
-                    >
-                      {entry.name}
-                    </button>
-                  ))}
+                    </span>
+                  </button>
+                  {open ? (
+                    <div className={styles.modelGroupList}>
+                      {group.models.map((entry) => (
+                        <button
+                          key={entry.id}
+                          type="button"
+                          className={clsx(
+                            styles.modelChoice,
+                            model === entry.id && styles.modelChoiceActive
+                          )}
+                          onClick={() => setModel(entry.id)}
+                        >
+                          <span>{entry.name}</span>
+                          {model === entry.id ? <IconCheckOutline16 /> : null}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         ) : (
           <div className={styles.description}>

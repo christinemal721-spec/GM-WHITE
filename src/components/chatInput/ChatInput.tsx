@@ -73,7 +73,6 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const canThink = !openAi || apiSource === 'siliconflow'
   // 只有 DeepSeek 官方的 Pro 模型有这些限制；其他模型按各自能力处理
   const proModel = !openAi && model === 'deepseek-v4-pro'
-  const noSearch = proModel || openAi
   const modelIds = useModels((state) => state.ids)
   const modelOptions = useMemo(() => {
     const ids = model && !modelIds.includes(model) ? [model, ...modelIds] : modelIds
@@ -288,29 +287,21 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
               <span className={styles.toggleLabel}>{t('thinkingSwitch')}</span>
             </button>
           </Tooltip>
-          <Tooltip
-            content={
-              openAi
-                ? apiSource === 'siliconflow'
-                  ? t('siliconflowNoSearchTooltip')
-                  : t('openAiNoSearchTooltip')
-                : proModel
-                  ? t('proNoSearchTooltip')
-                  : t('deactivatedSearchTooltip')
-            }
-          >
-            <button
-              type="button"
-              className={clsx(styles.toggle, search && !noSearch && styles.selected)}
-              aria-label={t('search')}
-              aria-pressed={search && !noSearch}
-              disabled={noSearch}
-              onClick={() => setSearch(!search)}
-            >
-              <IconGlobeLanguageOutline14 />
-              <span className={styles.toggleLabel}>{t('search')}</span>
-            </button>
-          </Tooltip>
+          {openAi ? null : (
+            <Tooltip content={proModel ? t('proNoSearchTooltip') : t('deactivatedSearchTooltip')}>
+              <button
+                type="button"
+                className={clsx(styles.toggle, search && !proModel && styles.selected)}
+                aria-label={t('search')}
+                aria-pressed={search && !proModel}
+                disabled={proModel}
+                onClick={() => setSearch(!search)}
+              >
+                <IconGlobeLanguageOutline14 />
+                <span className={styles.toggleLabel}>{t('search')}</span>
+              </button>
+            </Tooltip>
+          )}
         </div>
         <div className={styles.right}>
           {openAi ? null : (
