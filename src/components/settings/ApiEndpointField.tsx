@@ -5,23 +5,49 @@ import { isRecommendedModel, modelDisplayName } from '../../services/modelGroups
 import {
   resolveApiBase,
   setApiBaseUrl,
+  setApiKey,
   setApiSource,
   useSettings,
   type ApiSource,
 } from '../../services/settings.js'
 import { Button } from '../base/Button.js'
+import { Modal } from '../base/Modal.js'
 import { Select } from '../base/Select.js'
 import { ModelPicker } from './ModelPicker.js'
 import styles from './Settings.module.css'
 
 /** API 来源 + 当前模型；模型列表放在独立的选择面板里。 */
-export const ApiEndpointField = () => {
+export const ApiEndpointField = ({ onSourceSwitched }: { onSourceSwitched?: () => void } = {}) => {
   const t = useTranslate()
   const source = useSettings((state) => state.apiSource)
   const baseUrl = useSettings((state) => state.apiBaseUrl)
   const apiKey = useSettings((state) => state.apiKey)
   const model = useSettings((state) => state.model)
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [pendingSource, setPendingSource] = useState<ApiSource | null>(null)
+
+  const sourceLabel = (value: ApiSource) =>
+    t(
+      value === 'deepseek'
+        ? 'settingsApiSourceDeepseek'
+        : value === 'siliconflow'
+          ? 'settingsApiSourceSiliconflow'
+          : 'settingsApiSourceCustom'
+    )
+
+  const confirmSourceSwitch = () => {
+    if (!pendingSource) {
+      return
+    }
+    const next = pendingSource
+    setPendingSource(null)
+    setPickerOpen(false)
+    // 不同来源的 Key 不通用：切换后必须重新输入
+    setApiKey(null)
+    setApiSource(next)
+    useModels.setState({ ids: [], loading: false, error: null, loadedKey: '' })
+    onSourceSwitched?.()
+  }
 
   useEffect(() => {
     if (source !== 'deepseek' && apiKey && (source !== 'custom' || baseUrl.trim())) {
@@ -43,7 +69,12 @@ export const ApiEndpointField = () => {
             { value: 'siliconflow', label: t('settingsApiSourceSiliconflow') },
             { value: 'custom', label: t('settingsApiSourceCustom') },
           ]}
-          onChange={(value) => setApiSource(value as ApiSource)}
+          onChange={(value) => {
+            const next = value as ApiSource
+            if (next !== source) {
+              setPendingSource(next)
+            }
+          }}
         />
         {source === 'custom' ? (
           <>
@@ -71,6 +102,28 @@ export const ApiEndpointField = () => {
             {t('settingsApiSourceAddress', { url: currentBase })}
           </div>
         )}
+        {pendingSource ? (
+          <Modal
+            title={t('settingsApiSourceSwitchTitle')}
+            closable
+            motion="pop"
+            onClose={() => setPendingSource(null)}
+            footer={
+              <>
+                <Button variant="outlined" onClick={() => setPendingSource(null)}>
+                  {t('cancel')}
+                </Button>
+                <Button onClick={confirmSourceSwitch}>
+                  {t('settingsApiSourceSwitchConfirm')}
+                </Button>
+              </>
+            }
+          >
+            <div className={styles.description}>
+              {t('settingsApiSourceSwitchDescription', { source: sourceLabel(pendingSource) })}
+            </div>
+          </Modal>
+        ) : null}
         {source === 'deepseek' ? (
           <div className={styles.description}>
             {t('settingsDeepseekFixedModel', { model: modelDisplayName(model) })}

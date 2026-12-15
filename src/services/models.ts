@@ -72,6 +72,10 @@ export const useModels = create<ModelListState>((set, get) => ({
         headers: { Authorization: `Bearer ${apiKey}` },
       })
       const ids = asIds(await response.json())
+      // 来源或 Key 在请求途中变了：旧结果不再写回
+      if (currentKey() !== key) {
+        return
+      }
       if (ids.length === 0) {
         set({ ids, loading: false, error: translate('modelListEmpty'), loadedKey: key })
         return
@@ -88,6 +92,9 @@ export const useModels = create<ModelListState>((set, get) => ({
         setModel(fallback)
       }
     } catch (error) {
+      if (currentKey() !== key) {
+        return
+      }
       set({
         ids: [],
         loading: false,

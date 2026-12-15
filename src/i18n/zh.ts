@@ -257,6 +257,10 @@ export const zh = {
   settingsApiSourceDeepseek: 'DeepSeek API（官方）',
   settingsApiSourceSiliconflow: '硅基流动',
   settingsApiSourceCustom: '其他（自行填写地址）',
+  settingsApiSourceSwitchTitle: '切换 API 来源',
+  settingsApiSourceSwitchDescription:
+    '将切换到 {source}；切换后需要重新输入 API Key，当前保存的 Key 会被清空。是否继续？',
+  settingsApiSourceSwitchConfirm: '切换',
   settingsApiSourceAddress: '接口地址：{url}',
   settingsDeepseekFixedModel: 'DeepSeek 官方当前使用 {model}，可在输入框切换 Pro / Flash',
   settingsApiBaseUrl: 'API 地址',

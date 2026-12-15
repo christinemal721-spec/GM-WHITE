@@ -158,7 +158,12 @@ const SettingsContent = ({
             </>
           ) : (
             <>
-              <ApiEndpointField />
+              <ApiEndpointField
+                onSourceSwitched={() => {
+                  apiKeyEditor.form.setValue('')
+                  apiKeyEditor.setEditing(false)
+                }}
+              />
               <ApiKeyField editor={apiKeyEditor} />
               {apiSource === 'deepseek' ? <BalanceSetting /> : null}
               <ImportHistory historyImport={historyImport} disabled={historyBusy} />

@@ -262,6 +262,10 @@ export const en = {
   settingsApiSourceDeepseek: 'DeepSeek API (official)',
   settingsApiSourceSiliconflow: 'SiliconFlow',
   settingsApiSourceCustom: 'Other (enter a URL)',
+  settingsApiSourceSwitchTitle: 'Switch API source',
+  settingsApiSourceSwitchDescription:
+    'You are switching to {source}. You will need to enter an API Key again; the saved key will be cleared. Continue?',
+  settingsApiSourceSwitchConfirm: 'Switch',
   settingsApiSourceAddress: 'Endpoint: {url}',
   settingsDeepseekFixedModel:
     'DeepSeek official uses {model}; switch Pro / Flash in the chat input',
