@@ -16,7 +16,7 @@ import {
   useSettings,
 } from '../../services/settings.js'
 import { useModels } from '../../services/models.js'
-import { groupModels } from '../../services/modelGroups.js'
+import { groupModels, TOOLS_GROUP_KEY } from '../../services/modelGroups.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { sendMessage, stopReply, useChatStore } from '../../services/chat/store.js'
 import {
@@ -76,13 +76,15 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const modelIds = useModels((state) => state.ids)
   const modelOptions = useMemo(() => {
     const ids = model && !modelIds.includes(model) ? [model, ...modelIds] : modelIds
-    return groupModels(ids).flatMap((group) =>
-      group.models.map((entry) => ({
-        value: entry.id,
-        label: entry.pro ? `${entry.name} · Pro` : entry.name,
-        group: group.label,
-      }))
-    )
+    return groupModels(ids)
+      .filter((group) => group.key !== TOOLS_GROUP_KEY)
+      .flatMap((group) =>
+        group.models.map((entry) => ({
+          value: entry.id,
+          label: entry.pro ? `${entry.name} · Pro` : entry.name,
+          group: group.label,
+        }))
+      )
   }, [model, modelIds])
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)

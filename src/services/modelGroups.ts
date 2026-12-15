@@ -55,6 +55,44 @@ const VENDOR_ALIASES: Record<string, string> = {
 /** 厂商展示顺序：DeepSeek、Kimi、Qwen 放最前 */
 const GROUP_ORDER = ['deepseek', 'kimi', 'qwen']
 
+export const TOOLS_GROUP_KEY = '__tools__'
+
+/** 这些不是对话模型，日志里它们会混在模型列表中；统一放进「工具模型」折叠组 */
+const TOOL_MODEL_TERMS = [
+  'bge',
+  'rerank',
+  'embedding',
+  'embed',
+  'text2vec',
+  'gme-',
+  'jina-embed',
+  'nomic-embed',
+  'whisper',
+  'sensevoice',
+  'cosyvoice',
+  'funasr',
+  'paraformer',
+  'fish-speech',
+  'fishaudio',
+  'index-tts',
+  'tts',
+  'asr',
+  'stable-diffusion',
+  'flux',
+  'kolors',
+  'cogview',
+  'seedream',
+  'seededit',
+  'hunyuanvideo',
+  'wan2',
+  'ltx-video',
+]
+
+const isToolModel = (vendor: string, name: string): boolean => {
+  const text = `${vendor}/${name}`.toLowerCase()
+  return TOOL_MODEL_TERMS.some((term) => text.includes(term))
+}
+
 type ParsedModel = { vendor: string; name: string; pro: boolean }
 
 /** 解析模型 ID：去掉 Pro/ 这种档位前缀，再拆出厂商和模型名 */
@@ -88,6 +126,9 @@ const inferVendor = (name: string): string => {
 
 const infoFor = (id: string) => {
   const parsed = parseModelId(id)
+  if (isToolModel(parsed.vendor, parsed.name)) {
+    return { key: TOOLS_GROUP_KEY, label: '工具模型', name: parsed.name, pro: parsed.pro }
+  }
   let key = parsed.vendor ? VENDOR_ALIASES[parsed.vendor.toLowerCase()] : undefined
   if (!key && parsed.vendor) {
     key = parsed.vendor.toLowerCase()
@@ -119,7 +160,10 @@ export const groupModels = (ids: readonly string[]): ModelGroup[] => {
     if (index !== -1) {
       return index
     }
-    return key === '__other__' ? 1000 : GROUP_ORDER.length
+    if (key === TOOLS_GROUP_KEY) {
+      return 1000
+    }
+    return key === '__other__' ? 900 : GROUP_ORDER.length
   }
   return [...map.entries()]
     .map(([key, group]) => ({ key, label: group.label, models: group.models }))

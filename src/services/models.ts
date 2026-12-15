@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { translate } from '../i18n/index.js'
 import { request } from './api/client.js'
+import { groupModels, TOOLS_GROUP_KEY } from './modelGroups.js'
 import { resolveApiBase, setModel, useSettings } from './settings.js'
 
 type ModelListState = {
@@ -76,9 +77,15 @@ export const useModels = create<ModelListState>((set, get) => ({
         return
       }
       set({ ids, loading: false, error: null, loadedKey: key })
-      // 当前模型已不在这个接口的列表里时，先选第一个，至少能直接开始对话
-      if (!ids.includes(useSettings.getState().model)) {
-        setModel(ids[0])
+      // 当前模型不在这个接口的列表里（或是工具/非对话模型）时，先选第一个对话模型
+      const chatGroups = groupModels(ids).filter((group) => group.key !== TOOLS_GROUP_KEY)
+      const fallback = chatGroups[0]?.models[0]?.id
+      const current = useSettings.getState().model
+      const currentIsChat = chatGroups.some((group) =>
+        group.models.some((entry) => entry.id === current)
+      )
+      if (fallback && !currentIsChat) {
+        setModel(fallback)
       }
     } catch (error) {
       set({
