@@ -67,7 +67,10 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const isMobile = useIsMobile()
   const search = useSettings((state) => state.search)
   const model = useSettings((state) => state.model)
+  const apiSource = useSettings((state) => state.apiSource)
   const openAi = useSettings((state) => resolveApiProtocol(state) === 'openai')
+  // 硅基流动的对话接口用 enable_thinking 控制推理模式；其他 OpenAI 兼容来源暂不发送这个参数
+  const canThink = !openAi || apiSource === 'siliconflow'
   // 只有 DeepSeek 官方的 Pro 模型有这些限制；其他模型按各自能力处理
   const proModel = !openAi && model === 'deepseek-v4-pro'
   const noSearch = proModel || openAi
@@ -272,13 +275,13 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             }}
             onOpen={() => void useModels.getState().load()}
           />
-          <Tooltip content={openAi ? t('openAiNoThinkTooltip') : t('deactivatedThinkTooltip')}>
+          <Tooltip content={canThink ? t('deactivatedThinkTooltip') : t('openAiNoThinkTooltip')}>
             <button
               type="button"
-              className={clsx(styles.toggle, thinking && !openAi && styles.selected)}
+              className={clsx(styles.toggle, thinking && canThink && styles.selected)}
               aria-label={t('thinkingSwitch')}
-              aria-pressed={thinking && !openAi}
-              disabled={openAi}
+              aria-pressed={thinking && canThink}
+              disabled={!canThink}
               onClick={() => setThinking(!thinking)}
             >
               <IconThinkOutline14 />
@@ -288,7 +291,9 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
           <Tooltip
             content={
               openAi
-                ? t('openAiNoSearchTooltip')
+                ? apiSource === 'siliconflow'
+                  ? t('siliconflowNoSearchTooltip')
+                  : t('openAiNoSearchTooltip')
                 : proModel
                   ? t('proNoSearchTooltip')
                   : t('deactivatedSearchTooltip')

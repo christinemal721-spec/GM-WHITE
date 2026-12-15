@@ -1,7 +1,7 @@
 import { translate, type TranslationMessage } from '../../i18n/index.js'
 import { loadFile } from '../chat/db.js'
 import { toSupportedImage } from '../imageFormat.js'
-import { resolveApiBase, resolveApiProtocol } from '../settings.js'
+import { resolveApiBase, resolveApiProtocol, useSettings } from '../settings.js'
 import { readMessageEvent } from './parseEvent.js'
 import { readServerSentEvents } from './sse.js'
 import type {
@@ -358,6 +358,12 @@ async function* streamOpenAi(
   signal: AbortSignal
 ): AsyncGenerator<MessageStreamEvent> {
   const messages = await toOpenAiMessages(body)
+  const settings = useSettings.getState()
+  const payload: Record<string, unknown> = { model: body.model, messages, stream: true }
+  // 硅基流动用 enable_thinking 在推理 / 非推理模式之间切换
+  if (settings.apiSource === 'siliconflow') {
+    payload.enable_thinking = body.thinking.type === 'enabled'
+  }
   const response = await request(`${resolveApiBase()}/chat/completions`, {
     method: 'POST',
     headers: {
@@ -365,7 +371,7 @@ async function* streamOpenAi(
       'Content-Type': 'application/json',
       Accept: 'text/event-stream',
     },
-    body: JSON.stringify({ model: body.model, messages, stream: true }),
+    body: JSON.stringify(payload),
     signal,
   })
   const contentType = response.headers.get('Content-Type') ?? ''

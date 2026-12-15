@@ -313,6 +313,7 @@ export const zh = {
   proNoImage: 'Pro 模型不支持图片识别',
   proNoImageTip: 'Pro 模型不支持图片识别，请先移除图片或切回 Flash',
   openAiNoSearchTooltip: 'OpenAI 兼容接口不支持智能搜索',
+  siliconflowNoSearchTooltip: '硅基流动的对话接口没有内置联网搜索',
   openAiNoThinkTooltip: 'OpenAI 兼容接口不发送深度思考开关',
   search: '智能搜索',
   uploadFile: '上传文件',

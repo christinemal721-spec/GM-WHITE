@@ -321,6 +321,7 @@ export const en = {
   proNoImage: 'Pro does not support image input',
   proNoImageTip: 'Pro does not support images. Remove them or switch back to Flash.',
   openAiNoSearchTooltip: 'Web search is not available with the OpenAI-compatible API',
+  siliconflowNoSearchTooltip: 'SiliconFlow chat completions has no built-in web search',
   openAiNoThinkTooltip: 'DeepThink is not sent to OpenAI-compatible APIs',
   search: 'Search',
   uploadFile: 'Upload files',
