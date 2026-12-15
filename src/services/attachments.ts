@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { LinkedMessage, TranslationMessage } from '../i18n/index.js'
 import { uploadFile } from './api/client.js'
-import { useSettings } from './settings.js'
+import { resolveApiProtocol } from './settings.js'
 import { classifyApiError, getUploadErrorInfo, isRetryableApiError } from './api/errors.js'
 import type { FilePurpose } from './api/types.js'
 import { toSupportedImage, UnsupportedImageError } from './imageFormat.js'
@@ -189,7 +189,7 @@ export const uploadAttachment = (
   if (current) {
     return current.promise
   }
-  if (useSettings.getState().apiProvider === 'openai') {
+  if (resolveApiProtocol() === 'openai') {
     const serverId = localFileRef(id)
     setTask(id, { status: 'done', serverId })
     return Promise.resolve(serverId)

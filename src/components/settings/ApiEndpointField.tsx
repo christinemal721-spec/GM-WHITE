@@ -1,38 +1,42 @@
+import { useEffect } from 'react'
 import { useTranslate } from '../../i18n/index.js'
+import { useModels } from '../../services/models.js'
 import {
   defaultApiBase,
-  defaultModelId,
+  resolveApiBase,
   setApiBaseUrl,
-  setApiProvider,
-  setModelFlash,
-  setModelPro,
+  setModel,
   useSettings,
-  type ApiProvider,
 } from '../../services/settings.js'
+import { Button } from '../base/Button.js'
 import { Select } from '../base/Select.js'
 import styles from './Settings.module.css'
 
-/** 接口类型、API 地址与 Pro / Flash 模型名；只保存在本机。 */
+/** API 地址 + 模型选择；模型列表从当前 API 地址的 /models 获取。 */
 export const ApiEndpointField = () => {
   const t = useTranslate()
-  const provider = useSettings((state) => state.apiProvider)
   const baseUrl = useSettings((state) => state.apiBaseUrl)
-  const modelPro = useSettings((state) => state.modelPro)
-  const modelFlash = useSettings((state) => state.modelFlash)
+  const model = useSettings((state) => state.model)
+  const apiKey = useSettings((state) => state.apiKey)
+  const ids = useModels((state) => state.ids)
+  const loading = useModels((state) => state.loading)
+  const error = useModels((state) => state.error)
+
+  useEffect(() => {
+    if (apiKey) {
+      void useModels.getState().load()
+    }
+  }, [apiKey])
+
+  const options = (ids.includes(model) || !model ? ids : [model, ...ids]).map((id) => ({
+    value: id,
+    label: id,
+  }))
+  const currentBase = resolveApiBase(useSettings.getState())
 
   return (
     <div className={styles.cell}>
       <div className={styles.apiKey}>
-        <div className={styles.label}>{t('settingsApiProvider')}</div>
-        <Select
-          ariaLabel={t('settingsApiProvider')}
-          value={provider}
-          options={[
-            { value: 'deepseek', label: t('settingsApiProviderDeepseek') },
-            { value: 'openai', label: t('settingsApiProviderOpenai') },
-          ]}
-          onChange={(value) => setApiProvider(value as ApiProvider)}
-        />
         <div className={styles.label}>{t('settingsApiBaseUrl')}</div>
         <div className={styles.apiKeyInput}>
           <input
@@ -41,36 +45,39 @@ export const ApiEndpointField = () => {
             autoCapitalize="off"
             autoCorrect="off"
             spellCheck={false}
-            placeholder={t('settingsApiBaseUrlPlaceholder', { url: defaultApiBase(provider) })}
+            placeholder={t('settingsApiBaseUrlPlaceholder', { url: defaultApiBase() })}
             value={baseUrl}
             onChange={(event) => setApiBaseUrl(event.target.value)}
+            onBlur={() => {
+              if (apiKey) {
+                void useModels.getState().load(true)
+              }
+            }}
           />
         </div>
-        <div className={styles.label}>{t('settingsModelPro')}</div>
-        <div className={styles.apiKeyInput}>
-          <input
-            type="text"
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
-            placeholder={t('settingsModelPlaceholder', { model: defaultModelId(provider, 'pro') })}
-            value={modelPro}
-            onChange={(event) => setModelPro(event.target.value)}
+        <div className={styles.label}>{t('settingsModel')}</div>
+        <div className={styles.modelRow}>
+          <Select
+            ariaLabel={t('settingsModel')}
+            className={styles.modelSelect}
+            value={model}
+            options={options}
+            placeholder={t('settingsModelPlaceholder')}
+            onChange={setModel}
+            onOpen={() => void useModels.getState().load()}
           />
+          <Button
+            variant="outlined"
+            size="m"
+            disabled={loading || !apiKey}
+            onClick={() => void useModels.getState().load(true)}
+          >
+            {loading ? t('settingsModelRefreshLoading') : t('settingsModelRefresh')}
+          </Button>
         </div>
-        <div className={styles.label}>{t('settingsModelFlash')}</div>
-        <div className={styles.apiKeyInput}>
-          <input
-            type="text"
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
-            placeholder={t('settingsModelPlaceholder', { model: defaultModelId(provider, 'flash') })}
-            value={modelFlash}
-            onChange={(event) => setModelFlash(event.target.value)}
-          />
+        <div className={styles.description}>
+          {error ? error : t('settingsModelNote', { url: `${currentBase}/models` })}
         </div>
-        <div className={styles.description}>{t('settingsApiConfigNote')}</div>
       </div>
     </div>
   )

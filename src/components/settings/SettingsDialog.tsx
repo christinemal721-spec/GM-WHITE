@@ -24,6 +24,7 @@ import { fetchBalance, type BalanceInfo } from '../../services/api/client.js'
 import { regionCodes, getRegionName, provinces } from '../../services/location.js'
 import {
   isChineseBrowser,
+  resolveApiProtocol,
   setLocale,
   setLocation,
   setThemePreference,
@@ -95,7 +96,7 @@ const SettingsContent = () => {
     }
   })
   // 切换分组不丢失正在输入的 API Key 与导入状态
-  const apiProvider = useSettings((state) => state.apiProvider)
+  const apiProtocol = useSettings((state) => resolveApiProtocol(state))
   const apiKeyEditor = useApiKeyEditor()
   const historyImport = useHistoryImport()
   const historyDelete = useHistoryDelete()
@@ -153,7 +154,7 @@ const SettingsContent = () => {
             <>
               <ApiEndpointField />
               <ApiKeyField editor={apiKeyEditor} />
-              {apiProvider === 'deepseek' ? <BalanceSetting /> : null}
+              {apiProtocol === 'deepseek' ? <BalanceSetting /> : null}
               <ImportHistory historyImport={historyImport} disabled={historyBusy} />
               <ExportHistory disabled={historyBusy} />
               <AutoBackupSetting />

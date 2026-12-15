@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import type { ChatModel } from './api/types.js'
 import type { TtsVoice } from './api/speech.js'
 import { normalizeLocation, type UserLocation } from './location.js'
 
@@ -11,36 +10,22 @@ export type ThemePreference = 'light' | 'dark' | 'system'
 /** 正文字体大小 */
 export type FontSize = 'xsmall' | 'small' | 'standard' | 'large' | 'xlarge'
 
-export type ApiProvider = 'deepseek' | 'openai'
-export type ModelSlot = 'pro' | 'flash'
+export type ApiProtocol = 'deepseek' | 'openai'
 
 const FONT_SIZES: FontSize[] = ['xsmall', 'small', 'standard', 'large', 'xlarge']
 
-const DEFAULT_API_BASE: Record<ApiProvider, string> = {
-  deepseek: __API_ORIGIN__,
-  openai: 'https://api.openai.com/v1',
-}
+const DEFAULT_API_BASE = __API_ORIGIN__
+const DEFAULT_MODEL = 'deepseek-flash'
 
-const DEFAULT_MODELS: Record<ApiProvider, Record<ModelSlot, string>> = {
-  deepseek: { pro: 'deepseek-v4-pro', flash: 'deepseek-flash' },
-  openai: { pro: 'gpt-4o', flash: 'gpt-4o-mini' },
-}
+export const defaultApiBase = () => DEFAULT_API_BASE
 
-export const defaultApiBase = (provider: ApiProvider) => DEFAULT_API_BASE[provider]
-export const defaultModelId = (provider: ApiProvider, slot: ModelSlot) =>
-  DEFAULT_MODELS[provider][slot]
-
-/** 本机设置，存 localStorage：API Key、接口类型、语言、主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
+/** 本机设置，存 localStorage：API Key、API 地址、模型、语言、主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
 type Settings = {
   apiKey: string | null
-  apiProvider: ApiProvider
-  /** 自定义 API 地址；留空使用当前接口类型的默认地址 */
+  /** 自定义 API 地址；留空使用默认地址 */
   apiBaseUrl: string
-  /** 自定义模型名；留空使用当前接口类型的默认模型 */
-  modelPro: string
-  modelFlash: string
-  /** 当前选择的模型档位 */
-  modelSlot: ModelSlot
+  /** 当前选用的模型名（来自接口的模型列表） */
+  model: string
   locale: Locale
   themePreference: ThemePreference
   location: UserLocation | null
@@ -57,11 +42,8 @@ type Settings = {
 
 const KEYS = {
   apiKey: 'gmwhite:api-key',
-  apiProvider: 'gmwhite:api-provider',
   apiBaseUrl: 'gmwhite:api-base-url',
-  modelPro: 'gmwhite:model-pro',
-  modelFlash: 'gmwhite:model-flash',
-  modelSlot: 'gmwhite:model-slot',
+  model: 'gmwhite:model',
   locale: 'gmwhite:locale',
   location: 'gmwhite:location',
   themePreference: 'gmwhite:theme-preference',
@@ -76,8 +58,10 @@ const KEYS = {
   siderCollapsed: 'gmwhite:sider-collapsed',
 } as const
 
-/** 旧版存的是模型 id；读一次迁移成档位 */
-const LEGACY_MODEL_KEY = 'gmwhite:model'
+/** 上一版把模型拆成了 Pro/Flash 两个档位；这里读一次迁移成单模型 */
+const LEGACY_SLOT_KEY = 'gmwhite:model-slot'
+const LEGACY_PRO_KEY = 'gmwhite:model-pro'
+const LEGACY_FLASH_KEY = 'gmwhite:model-flash'
 
 const read = (key: string) => {
   try {
@@ -103,14 +87,13 @@ const write = (key: string, value: string | null) => {
 export const isChineseBrowser = (): boolean =>
   (typeof navigator === 'undefined' ? 'zh' : navigator.language).toLowerCase().startsWith('zh')
 
-const initialProvider = (): ApiProvider => (read(KEYS.apiProvider) === 'openai' ? 'openai' : 'deepseek')
-
-const initialModelSlot = (): ModelSlot => {
-  const saved = read(KEYS.modelSlot)
-  if (saved === 'pro' || saved === 'flash') {
-    return saved
+const initialModel = (): string => {
+  const slot = read(LEGACY_SLOT_KEY)
+  if (slot === 'pro' || slot === 'flash') {
+    const custom = read(slot === 'pro' ? LEGACY_PRO_KEY : LEGACY_FLASH_KEY)?.trim()
+    return custom || (slot === 'pro' ? 'deepseek-v4-pro' : DEFAULT_MODEL)
   }
-  return read(LEGACY_MODEL_KEY) === 'deepseek-v4-pro' ? 'pro' : 'flash'
+  return read(KEYS.model)?.trim() || DEFAULT_MODEL
 }
 
 const initialLocale = (): Locale => {
@@ -151,13 +134,12 @@ const initialFontSize = (): FontSize => {
   return FONT_SIZES.includes(saved as FontSize) ? (saved as FontSize) : 'standard'
 }
 
+const initialApiBaseUrl = (): string => read(KEYS.apiBaseUrl) ?? ''
+
 export const useSettings = create<Settings>(() => ({
   apiKey: read(KEYS.apiKey),
-  apiProvider: initialProvider(),
-  apiBaseUrl: read(KEYS.apiBaseUrl) ?? '',
-  modelPro: read(KEYS.modelPro) ?? '',
-  modelFlash: read(KEYS.modelFlash) ?? '',
-  modelSlot: initialModelSlot(),
+  apiBaseUrl: initialApiBaseUrl(),
+  model: initialModel(),
   locale: initialLocale(),
   location: initialLocation(),
   themePreference: initialThemePreference(),
@@ -174,17 +156,34 @@ export const useSettings = create<Settings>(() => ({
   siderCollapsed: read(KEYS.siderCollapsed) === 'true',
 }))
 
-/** 当前生效的 API 地址（去掉末尾斜杠） */
+/** 当前生效的 API 地址（补全协议头、去掉末尾斜杠） */
 export const resolveApiBase = (
-  state: Pick<Settings, 'apiProvider' | 'apiBaseUrl'> = useSettings.getState()
-): string => state.apiBaseUrl.trim().replace(/\/+$/, '') || DEFAULT_API_BASE[state.apiProvider]
+  state: Pick<Settings, 'apiBaseUrl'> = useSettings.getState()
+): string => {
+  const raw = state.apiBaseUrl.trim()
+  if (!raw) {
+    return DEFAULT_API_BASE
+  }
+  return (/^https?:\/\//i.test(raw) ? raw : `https://${raw}`).replace(/\/+$/, '')
+}
 
-/** 某个档位实际使用的模型名 */
-export const resolveModelId = (
-  slot: ModelSlot,
-  state: Pick<Settings, 'apiProvider' | 'modelPro' | 'modelFlash'> = useSettings.getState()
-): ChatModel =>
-  (slot === 'pro' ? state.modelPro : state.modelFlash).trim() || DEFAULT_MODELS[state.apiProvider][slot]
+/**
+ * 只有构建期的 DeepSeek 官方地址走它专属的 Anthropic 兼容扩展接口；
+ * 其他地址统一按 OpenAI 兼容的 /chat/completions 调用（硅基流动等）。
+ */
+export const resolveApiProtocol = (
+  state: Pick<Settings, 'apiBaseUrl'> = useSettings.getState()
+): ApiProtocol => {
+  try {
+    const base = new URL(resolveApiBase(state))
+    const official = new URL(DEFAULT_API_BASE)
+    const basePath = base.pathname.replace(/\/+$/, '')
+    const officialPath = official.pathname.replace(/\/+$/, '')
+    return base.hostname === official.hostname && basePath === officialPath ? 'deepseek' : 'openai'
+  } catch {
+    return 'openai'
+  }
+}
 
 export const setLocale = (locale: Locale) => {
   write(KEYS.locale, locale)
@@ -237,29 +236,14 @@ export const setApiKey = (apiKey: string | null) => {
   useSettings.setState({ apiKey })
 }
 
-export const setApiProvider = (apiProvider: ApiProvider) => {
-  write(KEYS.apiProvider, apiProvider)
-  useSettings.setState({ apiProvider })
-}
-
 export const setApiBaseUrl = (apiBaseUrl: string) => {
   write(KEYS.apiBaseUrl, apiBaseUrl)
   useSettings.setState({ apiBaseUrl })
 }
 
-export const setModelPro = (modelPro: string) => {
-  write(KEYS.modelPro, modelPro)
-  useSettings.setState({ modelPro })
-}
-
-export const setModelFlash = (modelFlash: string) => {
-  write(KEYS.modelFlash, modelFlash)
-  useSettings.setState({ modelFlash })
-}
-
-export const setModelSlot = (modelSlot: ModelSlot) => {
-  write(KEYS.modelSlot, modelSlot)
-  useSettings.setState({ modelSlot })
+export const setModel = (model: string) => {
+  write(KEYS.model, model)
+  useSettings.setState({ model })
 }
 
 export const setThinking = (thinking: boolean) => {

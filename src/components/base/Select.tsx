@@ -20,6 +20,7 @@ export const Select = <T extends string>({
   ariaLabel,
   className,
   disabled = false,
+  onOpen,
 }: {
   value: T
   options: SelectOption<T>[]
@@ -28,6 +29,8 @@ export const Select = <T extends string>({
   ariaLabel?: string
   className?: string
   disabled?: boolean
+  /** 打开下拉前调用，例如刷新模型列表 */
+  onOpen?: () => void
 }) => {
   const [open, setOpen] = useState(false)
   const current = options.find((option) => option.value === value)
@@ -50,7 +53,12 @@ export const Select = <T extends string>({
         aria-haspopup="listbox"
         aria-expanded={open}
         disabled={disabled}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          if (!open) {
+            onOpen?.()
+          }
+          setOpen((value) => !value)
+        }}
       >
         {current ? (
           <span lang={current.lang}>{current.label}</span>

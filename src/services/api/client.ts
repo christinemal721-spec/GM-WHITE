@@ -1,7 +1,7 @@
 import { translate, type TranslationMessage } from '../../i18n/index.js'
 import { loadFile } from '../chat/db.js'
 import { toSupportedImage } from '../imageFormat.js'
-import { resolveApiBase, useSettings } from '../settings.js'
+import { resolveApiBase, resolveApiProtocol } from '../settings.js'
 import { readMessageEvent } from './parseEvent.js'
 import { readServerSentEvents } from './sse.js'
 import type {
@@ -169,7 +169,7 @@ export async function* streamMessage(
   body: CreateMessageRequest,
   signal: AbortSignal
 ): AsyncGenerator<MessageStreamEvent> {
-  if (useSettings.getState().apiProvider === 'openai') {
+  if (resolveApiProtocol() === 'openai') {
     yield* streamOpenAi(apiKey, body, signal)
     return
   }

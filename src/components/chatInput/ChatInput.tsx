@@ -1,6 +1,6 @@
 import { useSmoothHeight } from '../../utils/smoothHeight.js'
 import clsx from 'clsx'
-import { memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import {
   IconGlobeLanguageOutline14,
   IconPaperclipOutline16,
@@ -9,12 +9,13 @@ import {
   IconThinkOutline14,
 } from '../base/icons.js'
 import {
-  resolveModelId,
-  setModelSlot,
+  resolveApiProtocol,
+  setModel,
   setSearch,
   setThinking,
   useSettings,
 } from '../../services/settings.js'
+import { useModels } from '../../services/models.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { sendMessage, stopReply, useChatStore } from '../../services/chat/store.js'
 import {
@@ -29,6 +30,7 @@ import {
 } from '../../services/chat/drafts.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
 import { IconButton } from '../base/IconButton.js'
+import { Select } from '../base/Select.js'
 import { Tooltip } from '../base/Tooltip.js'
 import { ensureApiKey } from '../settings/settingsDialogState.js'
 import { DragMask, useFileDrop } from './DragMask.js'
@@ -63,13 +65,16 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const importingHistory = useChatStore((state) => state.importingHistory)
   const isMobile = useIsMobile()
   const search = useSettings((state) => state.search)
-  const apiProvider = useSettings((state) => state.apiProvider)
-  const modelSlot = useSettings((state) => state.modelSlot)
-  const modelId = useSettings((state) => resolveModelId(state.modelSlot, state))
-  const openAi = apiProvider === 'openai'
-  // 只有 DeepSeek 官方的 Pro 模型有这些限制；自定义模型名或 OpenAI 兼容接口按各自能力处理
-  const proModel = apiProvider === 'deepseek' && modelId === 'deepseek-v4-pro'
+  const model = useSettings((state) => state.model)
+  const openAi = useSettings((state) => resolveApiProtocol(state) === 'openai')
+  // 只有 DeepSeek 官方的 Pro 模型有这些限制；其他模型按各自能力处理
+  const proModel = !openAi && model === 'deepseek-v4-pro'
   const noSearch = proModel || openAi
+  const modelIds = useModels((state) => state.ids)
+  const modelOptions = useMemo(() => {
+    const ids = model && !modelIds.includes(model) ? [model, ...modelIds] : modelIds
+    return ids.map((id) => ({ value: id, label: id }))
+  }, [model, modelIds])
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const textareaWrapperRef = useRef<HTMLDivElement>(null)
@@ -250,32 +255,20 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       <div className={styles.functionRow}>
         {/* 模型切换 / 深度思考 / 智能搜索开关，tooltip 在按钮上方 */}
         <div ref={togglesRef} className={styles.toggles}>
-          <Tooltip content={t('modelSwitch')}>
-            <div className={styles.modelSwitch} role="group" aria-label={t('modelSwitch')}>
-              <button
-                type="button"
-                className={clsx(styles.modelOption, modelSlot === 'pro' && styles.selected)}
-                aria-pressed={modelSlot === 'pro'}
-                onClick={() => {
-                  setModelSlot('pro')
-                  const nextPro = resolveModelId('pro', useSettings.getState())
-                  if (search && apiProvider === 'deepseek' && nextPro === 'deepseek-v4-pro') {
-                    showToast(t('proNoSearchTip'))
-                  }
-                }}
-              >
-                Pro
-              </button>
-              <button
-                type="button"
-                className={clsx(styles.modelOption, modelSlot === 'flash' && styles.selected)}
-                aria-pressed={modelSlot === 'flash'}
-                onClick={() => setModelSlot('flash')}
-              >
-                Flash
-              </button>
-            </div>
-          </Tooltip>
+          <Select
+            ariaLabel={t('modelSwitch')}
+            className={styles.modelSelect}
+            value={model}
+            options={modelOptions}
+            placeholder={t('settingsModelPlaceholder')}
+            onChange={(next) => {
+              setModel(next)
+              if (!openAi && next === 'deepseek-v4-pro' && search) {
+                showToast(t('proNoSearchTip'))
+              }
+            }}
+            onOpen={() => void useModels.getState().load()}
+          />
           <Tooltip content={openAi ? t('openAiNoThinkTooltip') : t('deactivatedThinkTooltip')}>
             <button
               type="button"

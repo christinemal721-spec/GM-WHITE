@@ -12,7 +12,7 @@ import {
   useUploads,
 } from '../attachments.js'
 import { UnsupportedImageError } from '../imageFormat.js'
-import { resolveModelId, useSettings } from '../settings.js'
+import { resolveApiProtocol, useSettings } from '../settings.js'
 import { appendBranch, getVisibleMessages, normalizeSession, selectVersion } from './branches.js'
 import * as db from './db.js'
 import { deleteRoundsFromSession } from './deleteRounds.js'
@@ -56,19 +56,19 @@ import {
   type UserMessage,
 } from './types.js'
 
-/** 旧回答里记录的 DeepSeek 模型名：换到 OpenAI 兼容接口后映射到当前接口的对应档位 */
+/** 旧回答里记录的 DeepSeek 模型名：换到 OpenAI 兼容接口后改用当前选择的模型 */
 const resolveRecordedModel = (
   recorded: string | null | undefined,
   settings = useSettings.getState()
 ): ChatModel => {
   if (!recorded) {
-    return resolveModelId('flash', settings)
+    return settings.model
   }
   if (
-    settings.apiProvider === 'openai' &&
+    resolveApiProtocol(settings) === 'openai' &&
     (recorded === 'deepseek-flash' || recorded === 'deepseek-v4-pro')
   ) {
-    return resolveModelId(recorded === 'deepseek-v4-pro' ? 'pro' : 'flash', settings)
+    return settings.model
   }
   return recorded
 }
@@ -382,15 +382,15 @@ export const bindChatPersistence = () => {
   }
 }
 
-/** 按当前开关创建回复：模型取自输入框的 Pro / Flash 选择，深度思考与智能搜索同两边开关。 */
+/** 按当前开关创建回复：模型取自输入框的模型选择，深度思考与智能搜索同两边开关。 */
 const createReply = (): AssistantMessage => {
   const settings = useSettings.getState()
-  const { thinking, search, modelSlot } = settings
+  const { thinking, search, model } = settings
   return {
     id: createId(),
     role: 'assistant',
     createdAt: Date.now(),
-    model: resolveModelId(modelSlot, settings),
+    model,
     thinking,
     search,
     prefix: true,
@@ -1476,7 +1476,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
       let receivedContent = false
       try {
         const settings = useSettings.getState()
-        const provider = settings.apiProvider
+        const provider = resolveApiProtocol(settings)
         const openAi = provider === 'openai'
         const prepared = openAi
           ? refreshRequest(sessionId, request)
