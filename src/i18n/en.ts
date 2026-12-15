@@ -78,6 +78,8 @@ export const en = {
   updateTitle: 'What’s new in V{version}',
   updateSubtitle: 'A quick look at what changed',
   updateV13Api: 'Third-party API support',
+  updateV13ApiNote:
+    'DeepSeek V4.1 Flash 1017 is recommended; contact the author if other models report errors',
   updateV13Fix: 'Reported bugs fixed',
   updateV13Backup: 'Updates will be frequent for a while',
   updateV13BackupNote: 'Be sure to export and back up regularly.',

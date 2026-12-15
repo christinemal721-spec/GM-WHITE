@@ -75,7 +75,7 @@ export const UpdateNotice = () => {
     setOpen(false)
   }
   const items = [
-    { icon: <IconSettingsOutline16 />, title: t('updateV13Api'), text: '', key: true },
+    { icon: <IconSettingsOutline16 />, title: t('updateV13Api'), text: t('updateV13ApiNote'), key: true },
     { icon: <IconRefreshOutline16 />, title: t('updateV13Fix'), text: '', key: true },
     {
       icon: <IconDownloadOutline16 />,

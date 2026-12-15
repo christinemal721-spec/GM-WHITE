@@ -74,6 +74,7 @@ export const zh = {
   updateTitle: 'V{version} 更新公告',
   updateSubtitle: '这几处变化，先看一眼',
   updateV13Api: '已支持接入第三方 API',
+  updateV13ApiNote: '推荐调用 DeepSeek V4.1 Flash 1017，其他模型报错请联系作者',
   updateV13Fix: '反馈的已知 bug 已修复',
   updateV13Backup: '近期更新会比较频繁',
   updateV13BackupNote: '请务必做好导出、备份',
