@@ -1,12 +1,27 @@
 export type ModelEntry = { id: string; name: string; pro: boolean; recommended: boolean }
 export type ModelGroup = { key: string; label: string; models: ModelEntry[] }
 
-/** 新版 DeepSeek-V4.1-Flash（含 1017 等后缀）标记为推荐 */
+/** 新版 DeepSeek-V4.1-Flash（1017 版本）标记为推荐 */
 export const isRecommendedModel = (modelId: string): boolean =>
   modelId
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '')
     .includes('deepseekv41flash')
+
+/**
+ * 硅基流动在模型 ID 里用系列名（如 DeepSeek-V4.1-Flash），但模型实际是带发布日期后缀的版本。
+ * 展示时补上版本日期，避免 V4.1/V4 与 1017/0731 这类版本混在一起看不出区别。
+ */
+const MODEL_DISPLAY_ALIASES: Record<string, string> = {
+  'deepseek-v4.1-flash': 'DeepSeek-V4.1-Flash-1017',
+  'deepseek-v4-flash': 'DeepSeek-V4-Flash-0731',
+  'deepseek-v4-pro': 'DeepSeek-V4-Pro-0813',
+  'deepseek-v3': 'DeepSeek-V3-0324',
+  'deepseek-r1': 'DeepSeek-R1-0528',
+}
+
+const displayModelName = (name: string): string =>
+  MODEL_DISPLAY_ALIASES[name.toLowerCase()] ?? name
 
 /** 厂商内部 key → 展示名 */
 const GROUP_LABELS: Record<string, string> = {
@@ -113,9 +128,13 @@ const parseModelId = (id: string): ParsedModel => {
   }
   const slash = rest.indexOf('/')
   if (slash > 0) {
-    return { vendor: rest.slice(0, slash), name: rest.slice(slash + 1), pro }
+    return {
+      vendor: rest.slice(0, slash),
+      name: displayModelName(rest.slice(slash + 1)),
+      pro,
+    }
   }
-  return { vendor: '', name: rest, pro }
+  return { vendor: '', name: displayModelName(rest), pro }
 }
 
 const inferVendor = (name: string): string => {

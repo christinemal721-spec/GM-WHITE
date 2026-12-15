@@ -25,6 +25,7 @@ const VISION_MODEL_PATTERN = new RegExp(
     'claude-',
     'gemini-',
     'grok-4',
+    'v4\\.1-flash',
   ].join('|'),
   'i'
 )
