@@ -142,8 +142,6 @@ export const zh = {
   devCreditsDescription: '开发用到的工具与版权说明',
   devCreditsView: '查看',
   balanceNoteDeepseek: '仅支持 DeepSeek 官方 API 的余额查询和充值跳转',
-  balanceNoteSiliconflow: '查询硅基流动账户余额；若余额接口不可用，可前往硅基流动控制台查看',
-  balanceSiliconflowRetired: '硅基流动余额接口已下线，请前往硅基流动控制台查看',
   deleteRound: '删除这一轮问答',
   deleteRoundsToolbar: '按问答轮次选择删除',
   deleteRoundsSelected: '已选 {count} 轮问答',

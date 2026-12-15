@@ -146,10 +146,6 @@ export const en = {
   devCreditsDescription: 'Tools used to build this app, and copyright',
   devCreditsView: 'View',
   balanceNoteDeepseek: 'Balance lookup and top-up only support the official DeepSeek API',
-  balanceNoteSiliconflow:
-    'Check your SiliconFlow balance; if the API is unavailable, view it in the SiliconFlow console',
-  balanceSiliconflowRetired:
-    'The SiliconFlow balance API is no longer available. Please view it in the SiliconFlow console.',
   deleteRound: 'Delete this Q&A round',
   deleteRoundsToolbar: 'Select Q&A rounds to delete',
   deleteRoundsSelected: '{count} Q&A round(s) selected',

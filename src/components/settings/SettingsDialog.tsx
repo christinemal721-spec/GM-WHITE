@@ -160,9 +160,7 @@ const SettingsContent = ({
             <>
               <ApiEndpointField />
               <ApiKeyField editor={apiKeyEditor} />
-              {apiSource === 'deepseek' || apiSource === 'siliconflow' ? (
-                <BalanceSetting source={apiSource} />
-              ) : null}
+              {apiSource === 'deepseek' ? <BalanceSetting /> : null}
               <ImportHistory historyImport={historyImport} disabled={historyBusy} />
               <ExportHistory disabled={historyBusy} />
               <AutoBackupSetting />
@@ -880,18 +878,13 @@ const SettingCell = ({
   )
 }
 
-/** 查询账户余额，并提供对应来源的充值入口。 */
-const BalanceSetting = ({ source }: { source: 'deepseek' | 'siliconflow' }) => {
+/** 查询 DeepSeek 官方账户余额，并提供充值入口。 */
+const BalanceSetting = () => {
   const t = useTranslate()
   const apiKey = useSettings((state) => state.apiKey)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState<Status>(null)
   const [info, setInfo] = useState<BalanceInfo | null>(null)
-
-  useEffect(() => {
-    setInfo(null)
-    setStatus(null)
-  }, [source])
 
   const query = async () => {
     if (!apiKey) {
@@ -919,7 +912,7 @@ const BalanceSetting = ({ source }: { source: 'deepseek' | 'siliconflow' }) => {
   return (
     <SettingCell
       label={t('balance')}
-      note={t(source === 'siliconflow' ? 'balanceNoteSiliconflow' : 'balanceNoteDeepseek')}
+      note={t('balanceNoteDeepseek')}
       description={
         balances.length
           ? balances.map((item) => `${item.currency} ${item.total_balance}`).join(' · ')
@@ -942,13 +935,7 @@ const BalanceSetting = ({ source }: { source: 'deepseek' | 'siliconflow' }) => {
             size="m"
             className={styles.cellButton}
             onClick={() =>
-              window.open(
-                source === 'siliconflow'
-                  ? 'https://cloud.siliconflow.cn/expensebill'
-                  : 'https://platform.deepseek.com/top_up',
-                '_blank',
-                'noopener'
-              )
+              window.open('https://platform.deepseek.com/top_up', '_blank', 'noopener')
             }
           >
             {t('topUp')}
