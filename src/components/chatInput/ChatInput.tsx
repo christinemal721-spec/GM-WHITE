@@ -8,7 +8,13 @@ import {
   IconStopFill16,
   IconThinkOutline14,
 } from '../base/icons.js'
-import { setModel, setSearch, setThinking, useSettings } from '../../services/settings.js'
+import {
+  resolveModelId,
+  setModelSlot,
+  setSearch,
+  setThinking,
+  useSettings,
+} from '../../services/settings.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { sendMessage, stopReply, useChatStore } from '../../services/chat/store.js'
 import {
@@ -27,7 +33,7 @@ import { Tooltip } from '../base/Tooltip.js'
 import { ensureApiKey } from '../settings/settingsDialogState.js'
 import { DragMask, useFileDrop } from './DragMask.js'
 import { showToast } from '../base/toastState.js'
-import { ACCEPT, useUploads } from '../../services/attachments.js'
+import { ACCEPT, isImage, resolveMimeType, useUploads } from '../../services/attachments.js'
 import { DraftAttachments } from './DraftAttachments.js'
 import { useVoiceInput } from './useVoiceInput.js'
 import { VoiceButton } from './VoiceButton.js'
@@ -57,8 +63,13 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const importingHistory = useChatStore((state) => state.importingHistory)
   const isMobile = useIsMobile()
   const search = useSettings((state) => state.search)
-  const model = useSettings((state) => state.model)
-  const proModel = model === 'deepseek-v4-pro'
+  const apiProvider = useSettings((state) => state.apiProvider)
+  const modelSlot = useSettings((state) => state.modelSlot)
+  const modelId = useSettings((state) => resolveModelId(state.modelSlot, state))
+  const openAi = apiProvider === 'openai'
+  // 只有 DeepSeek 官方的 Pro 模型有这些限制；自定义模型名或 OpenAI 兼容接口按各自能力处理
+  const proModel = apiProvider === 'deepseek' && modelId === 'deepseek-v4-pro'
+  const noSearch = proModel || openAi
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const textareaWrapperRef = useRef<HTMLDivElement>(null)
@@ -88,7 +99,18 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     if (files.length === 0 || useChatStore.getState().importingHistory || !ensureApiKey()) {
       return
     }
-    const error = addDraftFiles(sessionId, files, useSettings.getState().apiKey ?? '')
+    let accepted = files
+    if (proModel) {
+      const images = accepted.filter((file) => isImage(resolveMimeType(file)))
+      if (images.length > 0) {
+        showToast(t('proNoImage'))
+        accepted = accepted.filter((file) => !isImage(resolveMimeType(file)))
+      }
+    }
+    if (accepted.length === 0) {
+      return
+    }
+    const error = addDraftFiles(sessionId, accepted, useSettings.getState().apiKey ?? '')
     if (error) {
       showToast(error)
     }
@@ -148,6 +170,10 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       voice.status !== 'idle' ||
       !prepareDraftMessage(getDraft(sessionId), useUploads.getState().tasks)
     ) {
+      return
+    }
+    if (proModel && getDraft(sessionId).attachments.some((item) => item.isImage)) {
+      showToast(t('proNoImageTip'))
       return
     }
     // 文本与上传完成态由提交动作读取最新快照，不使用上一次渲染的草稿。
@@ -228,14 +254,12 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             <div className={styles.modelSwitch} role="group" aria-label={t('modelSwitch')}>
               <button
                 type="button"
-                className={clsx(
-                  styles.modelOption,
-                  model === 'deepseek-v4-pro' && styles.selected
-                )}
-                aria-pressed={model === 'deepseek-v4-pro'}
+                className={clsx(styles.modelOption, modelSlot === 'pro' && styles.selected)}
+                aria-pressed={modelSlot === 'pro'}
                 onClick={() => {
-                  setModel('deepseek-v4-pro')
-                  if (search) {
+                  setModelSlot('pro')
+                  const nextPro = resolveModelId('pro', useSettings.getState())
+                  if (search && apiProvider === 'deepseek' && nextPro === 'deepseek-v4-pro') {
                     showToast(t('proNoSearchTip'))
                   }
                 }}
@@ -244,36 +268,42 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
               </button>
               <button
                 type="button"
-                className={clsx(
-                  styles.modelOption,
-                  model === 'deepseek-flash' && styles.selected
-                )}
-                aria-pressed={model === 'deepseek-flash'}
-                onClick={() => setModel('deepseek-flash')}
+                className={clsx(styles.modelOption, modelSlot === 'flash' && styles.selected)}
+                aria-pressed={modelSlot === 'flash'}
+                onClick={() => setModelSlot('flash')}
               >
                 Flash
               </button>
             </div>
           </Tooltip>
-          <Tooltip content={t('deactivatedThinkTooltip')}>
+          <Tooltip content={openAi ? t('openAiNoThinkTooltip') : t('deactivatedThinkTooltip')}>
             <button
               type="button"
-              className={clsx(styles.toggle, thinking && styles.selected)}
+              className={clsx(styles.toggle, thinking && !openAi && styles.selected)}
               aria-label={t('thinkingSwitch')}
-              aria-pressed={thinking}
+              aria-pressed={thinking && !openAi}
+              disabled={openAi}
               onClick={() => setThinking(!thinking)}
             >
               <IconThinkOutline14 />
               <span className={styles.toggleLabel}>{t('thinkingSwitch')}</span>
             </button>
           </Tooltip>
-          <Tooltip content={proModel ? t('proNoSearchTooltip') : t('deactivatedSearchTooltip')}>
+          <Tooltip
+            content={
+              openAi
+                ? t('openAiNoSearchTooltip')
+                : proModel
+                  ? t('proNoSearchTooltip')
+                  : t('deactivatedSearchTooltip')
+            }
+          >
             <button
               type="button"
-              className={clsx(styles.toggle, search && !proModel && styles.selected)}
+              className={clsx(styles.toggle, search && !noSearch && styles.selected)}
               aria-label={t('search')}
-              aria-pressed={search && !proModel}
-              disabled={proModel}
+              aria-pressed={search && !noSearch}
+              disabled={noSearch}
               onClick={() => setSearch(!search)}
             >
               <IconGlobeLanguageOutline14 />

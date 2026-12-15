@@ -41,6 +41,7 @@ import { Button } from '../base/Button.js'
 import { Modal } from '../base/Modal.js'
 import { Select } from '../base/Select.js'
 import { showToast } from '../base/toastState.js'
+import { ApiEndpointField } from './ApiEndpointField.js'
 import { ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
 import styles from './Settings.module.css'
@@ -94,6 +95,7 @@ const SettingsContent = () => {
     }
   })
   // 切换分组不丢失正在输入的 API Key 与导入状态
+  const apiProvider = useSettings((state) => state.apiProvider)
   const apiKeyEditor = useApiKeyEditor()
   const historyImport = useHistoryImport()
   const historyDelete = useHistoryDelete()
@@ -149,8 +151,9 @@ const SettingsContent = () => {
             </>
           ) : (
             <>
+              <ApiEndpointField />
               <ApiKeyField editor={apiKeyEditor} />
-              <BalanceSetting />
+              {apiProvider === 'deepseek' ? <BalanceSetting /> : null}
               <ImportHistory historyImport={historyImport} disabled={historyBusy} />
               <ExportHistory disabled={historyBusy} />
               <AutoBackupSetting />

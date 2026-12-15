@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { LinkedMessage, TranslationMessage } from '../i18n/index.js'
 import { uploadFile } from './api/client.js'
+import { useSettings } from './settings.js'
 import { classifyApiError, getUploadErrorInfo, isRetryableApiError } from './api/errors.js'
 import type { FilePurpose } from './api/types.js'
 import { toSupportedImage, UnsupportedImageError } from './imageFormat.js'
@@ -17,6 +18,10 @@ export const MAX_USER_DATA_SIZE_MB = 32
 export const MAX_COUNT = 50
 /** 同时上传的文件数 */
 const MAX_CONCURRENT = 3
+
+/** OpenAI 兼容模式下附件不传服务端，用本地引用标记原件；换回 DeepSeek 模式时会重新上传 */
+export const localFileRef = (id: string) => `local:${id}`
+export const isLocalFileRef = (ref: string) => ref.startsWith('local:')
 
 /** 文件扩展名（小写，不含点）；没有扩展名时为空 */
 export const getFileExt = (name: string) => {
@@ -183,6 +188,11 @@ export const uploadAttachment = (
   const current = pending.get(id)
   if (current) {
     return current.promise
+  }
+  if (useSettings.getState().apiProvider === 'openai') {
+    const serverId = localFileRef(id)
+    setTask(id, { status: 'done', serverId })
+    return Promise.resolve(serverId)
   }
   const controller = new AbortController()
   setTask(id, { status: 'uploading' })

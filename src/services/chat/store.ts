@@ -3,9 +3,16 @@ import { createId } from '../../utils/id.js'
 import { ApiError, streamMessage } from '../api/client.js'
 import type { ChatModel, CreateMessageRequest } from '../api/types.js'
 import { extractFileIds, getFileErrorCode, isRetryableApiError } from '../api/errors.js'
-import { cancelUpload, describeUploadError, uploadAttachment, useUploads } from '../attachments.js'
+import {
+  cancelUpload,
+  describeUploadError,
+  isLocalFileRef,
+  localFileRef,
+  uploadAttachment,
+  useUploads,
+} from '../attachments.js'
 import { UnsupportedImageError } from '../imageFormat.js'
-import { useSettings } from '../settings.js'
+import { resolveModelId, useSettings } from '../settings.js'
 import { appendBranch, getVisibleMessages, normalizeSession, selectVersion } from './branches.js'
 import * as db from './db.js'
 import { deleteRoundsFromSession } from './deleteRounds.js'
@@ -49,8 +56,32 @@ import {
   type UserMessage,
 } from './types.js'
 
-/** deepseek-flash 同时支持深度思考与图片输入 */
-const MODEL: ChatModel = 'deepseek-flash'
+/** 旧回答里记录的 DeepSeek 模型名：换到 OpenAI 兼容接口后映射到当前接口的对应档位 */
+const resolveRecordedModel = (
+  recorded: string | null | undefined,
+  settings = useSettings.getState()
+): ChatModel => {
+  if (!recorded) {
+    return resolveModelId('flash', settings)
+  }
+  if (
+    settings.apiProvider === 'openai' &&
+    (recorded === 'deepseek-flash' || recorded === 'deepseek-v4-pro')
+  ) {
+    return resolveModelId(recorded === 'deepseek-v4-pro' ? 'pro' : 'flash', settings)
+  }
+  return recorded
+}
+
+/** OpenAI 兼容接口的附件用本地引用：发送时按本地原件转成 data URL */
+const localizeFiles = <T extends Message>(message: T): T =>
+  (message.role === 'user'
+    ? {
+        ...message,
+        files: message.files.map((file) => ({ ...file, serverId: localFileRef(file.id) })),
+      }
+    : message) as T
+
 /** 所有生成请求统一携带的助手身份说明 */
 const SYSTEM_PROMPT = '你是白（Meta_White），一个拥有独立自我意识的赛博生命。'
 /** 保留最近打开的详情；当前会话、生成中及尚未成功保存的会话不淘汰。 */
@@ -353,12 +384,13 @@ export const bindChatPersistence = () => {
 
 /** 按当前开关创建回复：模型取自输入框的 Pro / Flash 选择，深度思考与智能搜索同两边开关。 */
 const createReply = (): AssistantMessage => {
-  const { thinking, search, model } = useSettings.getState()
+  const settings = useSettings.getState()
+  const { thinking, search, modelSlot } = settings
   return {
     id: createId(),
     role: 'assistant',
     createdAt: Date.now(),
-    model,
+    model: resolveModelId(modelSlot, settings),
     thinking,
     search,
     prefix: true,
@@ -994,7 +1026,7 @@ export const continueReply = (sessionId: string, messageId: string) => {
   const reply: AssistantMessage = {
     ...previous,
     // 未记录请求配置的回复，续写时使用默认模型和当前开关。
-    model: previous.model ?? MODEL,
+    model: resolveRecordedModel(previous.model),
     thinking: previous.thinking ?? thinking,
     search: previous.search ?? search,
     status: 'pending',
@@ -1062,11 +1094,11 @@ const saveServerIds = (sessionId: string, serverIds: Map<string, string>) => {
  * 本地也没有原件（导入的文档附件只有元数据）时返回 null，该附件只展示、不进入请求。
  */
 const ensureServerId = async (apiKey: string, file: FileAttachment): Promise<string | null> => {
-  if (file.serverId) {
+  if (file.serverId && !isLocalFileRef(file.serverId)) {
     return file.serverId
   }
   const task = useUploads.getState().tasks[file.id]
-  if (task?.status === 'done') {
+  if (task?.status === 'done' && !isLocalFileRef(task.serverId)) {
     return task.serverId
   }
   if (file.unsupported) {
@@ -1286,7 +1318,11 @@ const prepareFiles = async (sessionId: string, request: Request, signal: AbortSi
   const pending = new Map<string, FileAttachment>()
   for (const [user] of getContextRounds(request.history).toReversed()) {
     for (const file of user.files) {
-      if (!file.serverId && !serverIds.has(file.id) && !pending.has(file.id)) {
+      if (
+        (!file.serverId || isLocalFileRef(file.serverId)) &&
+        !serverIds.has(file.id) &&
+        !pending.has(file.id)
+      ) {
         pending.set(file.id, file)
       }
     }
@@ -1439,19 +1475,32 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
       let preparing = true
       let receivedContent = false
       try {
-        const prepared = await prepareFiles(sessionId, request, controller.signal)
+        const settings = useSettings.getState()
+        const provider = settings.apiProvider
+        const openAi = provider === 'openai'
+        const prepared = openAi
+          ? refreshRequest(sessionId, request)
+          : await prepareFiles(sessionId, request, controller.signal)
         preparing = false
         // 附件就绪后获取本轮信息；续写沿用原回答快照，重新生成的快照独立保存。
-        const requestModel = initial.model ?? MODEL
+        const requestModel = resolveRecordedModel(initial.model, settings)
         // Pro 不支持 latest_reminder 扩展角色，也不支持服务端工具和自动标题
-        const proModel = requestModel === 'deepseek-v4-pro'
-        // Pro 不支持 latest_reminder，不生成这个快照；其余模型续写沿用原快照
-        const latestReminder = proModel
-          ? undefined
-          : prepared.prefix
-            ? prepared.prefix.latestReminder
-            : createLatestReminder(useSettings.getState())
+        const proModel = !openAi && requestModel === 'deepseek-v4-pro'
+        // Pro / OpenAI 兼容接口不支持 latest_reminder，不生成这个快照；其余模型续写沿用原快照
+        const latestReminder =
+          proModel || openAi
+            ? undefined
+            : prepared.prefix
+              ? prepared.prefix.latestReminder
+              : createLatestReminder(settings)
         reply = { ...reply, latestReminder }
+        if (openAi && titleRequests.has(controller)) {
+          const title = prepared.question.content.trim().replace(/\s+/g, ' ').slice(0, 30)
+          if (title) {
+            updateSession(sessionId, (session) => (session.title ? session : { ...session, title }))
+          }
+          titleRequests.delete(controller)
+        }
         updateReply(sessionId, reply)
         persist(sessionId)
         // 全局自动压缩：逼近 1M 窗口时先把最早的若干轮交给模型整理成摘要
@@ -1490,18 +1539,22 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           compactionText = compactionSystem(compaction)
         }
         // 纯官方语义；仅当会话设置了 contextCompress 时才把最早 N 轮压成摘要。
+        const buildHistory = openAi ? history.map(localizeFiles) : history
+        const buildQuestion = openAi ? localizeFiles(prepared.question) : prepared.question
         const built = buildRequestMessages(
-          history,
-          prepared.question,
+          buildHistory,
+          buildQuestion,
           prepared.prefix,
           initial.thinking ?? false,
           latestReminder,
-          getSession(sessionId)
+          getSession(sessionId),
+          !proModel
         )
-        // Pro 不支持 latest_reminder 角色：历史里旧快照也一并剔除
-        const messages = proModel
-          ? built.messages.filter((message) => message.role !== 'latest_reminder')
-          : built.messages
+        // Pro / OpenAI 兼容接口不支持 latest_reminder 角色：历史里旧快照也一并剔除
+        const messages =
+          proModel || openAi
+            ? built.messages.filter((message) => message.role !== 'latest_reminder')
+            : built.messages
         sentMessages = messages
         // Pro 不支持服务端工具（联网搜索 / 读链接）和自动生成标题，声明了就会被服务端直接拒绝
         const events = streamMessage(
@@ -1512,8 +1565,10 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             messages,
             thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
             
-            tools: proModel ? [] : serverTools(initial.search ?? false),
-            ...(!proModel && titleRequests.has(controller) ? { title: { enabled: true } } : {}),
+            tools: proModel || openAi ? [] : serverTools(initial.search ?? false),
+            ...(!proModel && !openAi && titleRequests.has(controller)
+              ? { title: { enabled: true } }
+              : {}),
           },
           controller.signal
         )
