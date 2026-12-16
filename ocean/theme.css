@@ -46,33 +46,34 @@ body.light {
   --sea-mist:radial-gradient(100% 66% at 2% 8%,#78b0be40,transparent 80%),radial-gradient(80% 56% at 100% 35%,#244a731a,transparent),linear-gradient(#eaf3f5,#f8fbfc 86%);
 }
 body.dark {
-  --white-glass:#102234;
-  --white-on-glass:#aed7df;
-  --white-icon:#b0c9d6;
-  --white-icon-muted:#88a4b4;
+  --white-mid:#80add3;
+  --white-glass:#112138;
+  --white-on-glass:#b6d4f1;
+  --white-icon:#b8cce1;
+  --white-icon-muted:#90a7bf;
   --white-on-accent:#07111f;
-  --white-bubble-fill:linear-gradient(125deg,#17344a,#193450);
-  --white-bubble-rim:linear-gradient(125deg,#78b0be4d,#78b0be21);
+  --white-bubble-fill:linear-gradient(125deg,#18324f,#193450);
+  --white-bubble-rim:linear-gradient(125deg,#80add34d,#80add321);
   --white-bubble-ink:#eaf3f5;
   --dsw-alias-bg-base:#07111f;
   --dsw-alias-bg-layer-2:#0c1b2b;
   --dsw-alias-bg-layer-3:#13283b;
   --dsw-specific-sidebar-fill:#091725;
-  --dsw-specific-input-major:#102234;
-  --dsw-specific-bubble:#102234;
+  --dsw-specific-input-major:#112138;
+  --dsw-specific-bubble:#112138;
   --dsw-alias-label-primary:#eaf3f5;
-  --dsw-alias-label-secondary:#b0c7d2;
-  --dsw-alias-label-tertiary:#8ba7b7;
-  --dsw-alias-label-caption:#829baa;
+  --dsw-alias-label-secondary:#b7c9df;
+  --dsw-alias-label-tertiary:#90a8c0;
+  --dsw-alias-label-caption:#899fb9;
   --dsw-alias-markdown-code-block:#0a1727;
-  --dsw-alias-markdown-code-block-banner:#102234;
+  --dsw-alias-markdown-code-block-banner:#112138;
   --dsw-alias-markdown-inline-code:#152b40;
   --sea-shadow:0 12px 34px #02091145,inset 0 1px #eaf3f509;
-  --sea-ink:brightness(0) invert(94%) sepia(8%) saturate(480%) hue-rotate(148deg);
+  --sea-ink:brightness(0) invert(94%) sepia(8%) saturate(480%) hue-rotate(166deg);
   --sea-mist:
-    radial-gradient(83% 49% at 0% 22%, #78b0be 0%, #78b0be85 39%, transparent 83%),
+    radial-gradient(83% 49% at 0% 22%, #80add3 0%, #80add385 39%, transparent 83%),
     radial-gradient(86% 48% at 92% 36%, #244a73 0%, #244a7380 42%, transparent 88%),
-    linear-gradient(173deg, #a1c4cd, #638ba2 19%, #193852 43%, #0a1c30 65%, #07111f 84%);
+    linear-gradient(173deg, #a6c3dc, #6489af 19%, #193655 43%, #0a1c30 65%, #07111f 84%);
 }
 body.dark [data-ocean-home] > [class^="header-"] button {
   color:#102d43;
@@ -101,10 +102,15 @@ body [data-white-composer] {
 }
 body [data-white-composer]:focus-within {
   border-color:var(--white-mid);
-  box-shadow:var(--sea-shadow),0 0 0 3px #78b0be1a;
+  box-shadow:var(--sea-shadow),0 0 0 3px var(--dsw-alias-interactive-bg-hover);
 }
 body [data-conversation] { letter-spacing:.008em }
 body [data-conversation] :is(pre,code) { letter-spacing:normal }
 @media(max-height:540px) {
   .ocean-edition { display:none }
+}
+
+/* Match the orbit's rendered stroke across different SVG viewboxes. */
+body [data-white-composer] button[aria-pressed] svg[data-glyph="GlobeLanguageOutline14"] {
+  stroke-width:1.68;
 }
