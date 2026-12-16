@@ -121,6 +121,44 @@ let lastWasTide = false""")
     replace(settings, 'motion="sheet"', 'motion="ocean" edgeDisabled={historyDelete.busy}')
     replace(settings, "event.touches.length !== 1 ||", "event.touches.length !== 1 || event.touches[0].clientX <= 28 ||")
     replace("src/components/sider/Sider.tsx", "closeMobileSider()\n            openSettings('general')", "openSettings('general')")
+    panel = "src/components/session/ContextPanel.tsx"
+    panel_css = "src/components/session/ContextPanel.module.css"
+    for lang, label, top in (("zh", "压缩已纳入轮次的前", "回到顶部"),
+                             ("en", "Compress the first", "Back to top")):
+        old = "压缩最早" if lang == "zh" else "Earliest"
+        replace(f"src/i18n/{lang}.ts", f"contextCompressEarliest: '{old}',",
+                f"contextCompressEarliest: '{label}',\n  contextBackTop: '{top}',")
+    replace("src/i18n/en.ts", "contextCompressRounds: 'rounds'", "contextCompressRounds: 'included rounds'")
+    replace(panel, "<div className={styles.headSpacer} />", """<div className={styles.headSpacer} />
+          <button type="button" className="ocean-to-top" ref={topRef} hidden
+            aria-label={t('contextBackTop')} title={t('contextBackTop')}
+            onClick={() => {
+              const box = scrollRef.current
+              if (!box) return
+              const jump = windowed || matchMedia('(prefers-reduced-motion: reduce)').matches
+              box.scrollTo({ top: 0, behavior: jump ? 'instant' : 'smooth' })
+            }}>
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+              strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 3h12M10 17V7m-5 5 5-5 5 5" />
+            </svg>
+            <span>{t('contextBackTop')}</span>
+          </button>""")
+    replace(panel, "  const scrollRef =", "  const topRef = useRef<HTMLButtonElement>(null)\n  const scrollRef =")
+    replace(panel, "<div ref={scrollRef} className={styles.scroll}>", """<div ref={scrollRef} className={styles.scroll}
+          onScroll={(event) => {
+            const button = topRef.current
+            const hide = event.currentTarget.scrollTop < 100
+            if (button && button.hidden !== hide) button.hidden = hide
+          }}>""")
+    replace(panel, "{t('contextRangeTitle')}</h3>", """{t('contextRangeTitle')}</h3>
+                <span className={styles.cardSub}>{t('contextRangeSub')}</span>""")
+    # Use the original WHITE gradients only for normal usage, keeping warn/danger untouched.
+    replace(panel_css, "var(--white-mid, #8c9eff), var(--white-indigo, #5c6bfe)", "#8c9eff, #5c6bfe")
+    replace(panel_css, "var(--white-ice, #bdd8fd), var(--white-mid, #8c9eff)", "#bdd8fd, #8c9eff")
+    between(panel_css, ".panel .stepRow {", ".panel .stepper button:disabled", "")
+    with (stage / panel_css).open("a", encoding="utf-8") as out:
+        out.write("\n" + (root / "ocean/context.css").read_text(encoding="utf-8"))
     header = "src/components/session/MobileHeader.tsx"
     replace(header, "{onContext ? (", '<div className="ocean-tools">{onContext ? (')
     replace(header, "</>", "</div></>")
