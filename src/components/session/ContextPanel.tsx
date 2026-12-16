@@ -3,7 +3,6 @@ import {
   memo,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -142,7 +141,8 @@ export const ContextPanel = ({
   // 长列表按窗口渲染：用两个矩形现算「列表上有多少落在面板可视区里」，
   // 不依赖 scrollTop 属于谁——列表自己滚、还是面板滚，都算得对
   const listRef = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState({ top: 0, height: 0 });
+  // 只保存行号，避免把入场动画中的亚像素偏移反复写回 React。
+  const [view, setView] = useState({ start: 0, end: Math.ceil(900 / ROW_HEIGHT) });
   const windowed = rounds.length > WINDOW_FROM;
   const measure = useCallback(() => {
     const box = scrollRef.current;
@@ -155,9 +155,11 @@ export const ContextPanel = ({
     const visibleTop = Math.max(listRect.top, boxRect.top);
     const visibleBottom = Math.min(listRect.bottom, boxRect.bottom);
     // 行在列表内容里的坐标：列表自己滚过多少也要算进去
-    const top = visibleTop - listRect.top + list.scrollTop;
+    const top = Math.max(0, visibleTop - listRect.top + list.scrollTop);
     const height = Math.max(1, visibleBottom - visibleTop);
-    setView((prev) => (prev.top === top && prev.height === height ? prev : { top, height }));
+    const start = Math.floor(top / ROW_HEIGHT);
+    const end = Math.ceil((top + height) / ROW_HEIGHT);
+    setView((prev) => prev.start === start && prev.end === end ? prev : { start, end });
   }, []);
   useEffect(() => {
     const box = scrollRef.current;
@@ -183,33 +185,23 @@ export const ContextPanel = ({
     const observer = new ResizeObserver(schedule);
     observer.observe(box);
     observer.observe(list);
+    // 压缩结果、说明和自动整理提示会推移列表，但不改变滚动容器自身的尺寸。
+    // 监听这些卡片的尺寸；所有测量统一经由 schedule，渲染提交时不再同步写状态。
+    for (const card of Array.from(box.children)) {
+      observer.observe(card);
+    }
     return () => {
       cancelAnimationFrame(frame);
       box.removeEventListener("scroll", schedule);
       list.removeEventListener("scroll", schedule);
       observer.disconnect();
     };
-  }, [measure, windowed]);
-  // 每次渲染后重量一次：帮助卡、压缩结果、轮次增减都会挪动列表，
-  // 只靠滚动和 resize 事件会量漏。值没变就不写 state，不会来回渲染
-  useLayoutEffect(() => {
-    if (windowed) {
-      measure();
-    }
-  });
-  // 还没量到高度时（首帧、面板刚展开）给一个保守的窗口，绝不出现空窗
-  const viewHeight = view.height > 0 ? view.height : 900;
+  }, [measure, windowed, showHelp, rounds.length]);
   const first = windowed
-    ? Math.max(0, Math.floor(view.top / ROW_HEIGHT) - OVERSCAN)
+    ? Math.min(rounds.length - 1, Math.max(0, view.start - OVERSCAN))
     : 0;
   const last = windowed
-    ? Math.max(
-        first + 1,
-        Math.min(
-          rounds.length,
-          Math.ceil((view.top + viewHeight) / ROW_HEIGHT) + OVERSCAN,
-        ),
-      )
+    ? Math.min(rounds.length, Math.max(first + 1, view.end + OVERSCAN))
     : rounds.length;
 
   // 和发请求时的顺序一致：先去掉排除的轮次和已自动整理的轮次，再把最早 N 轮换成摘要
