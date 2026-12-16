@@ -189,6 +189,30 @@ let lastWasTide = false""")
     replace(header, "</>", "</div></>")
     replace("src/components/session/SessionView.tsx", "ref={inputRef}", 'data-ocean-footer="" ref={inputRef}')
     messages = "src/components/messages/MessageList.tsx"
+    # Deleting rounds may shift the first rendered item. Restore its viewport
+    # position within the real scroll range, never pad the column to its old height.
+    between(messages, "  // 删除后撑住列表", "  const known =", "")
+    between(messages, "    if (el && columnRef.current) {\n      // 删除前", "    if (el) {\n      // 基准选", "")
+    between(messages, "      const columnTop = columnRef.current?", "    }\n  }\n\n  const getScrollEl", "")
+    between(messages, "  // 列表不突然变短", "  // 删除后把记下", "")
+    between(messages, "    // 上方可能补进了更早", "    const delta = node.", "")
+    between(messages, "    // 底下撑着删除", "  })\n\n  useEffect(closeSearchPanel", """    followRef.current =
+      el.scrollHeight - el.scrollTop - el.clientHeight < STICKY_THRESHOLD
+    setJumpVisible(cutRef.current > 0 || el.scrollHeight - el.scrollTop - el.clientHeight > JUMP_THRESHOLD)
+""")
+    shutil.copyfile(root / "ocean/sound.ts", stage / "src/utils/sound.ts")
+    assistant = "src/components/messages/AssistantMessage.tsx"
+    replace(assistant, "import { memo, useEffect }", "import { memo }")
+    replace(assistant, "import { startThinkingSound } from '../../utils/sound.js'\n", "")
+    between(assistant, "  // 深度思考中：开始时", "  return (", "")
+    switch = "src/components/base/Switch.tsx"
+    replace(switch, "import { haptic }", "import { playSwitchSound } from '../../utils/sound.js'\nimport { haptic }")
+    replace(switch, "      onChange(next)", "      onChange(next)\n      playSwitchSound()")
+    replace(settings, "import { playSendSound } from '../../utils/sound.js'\n", "")
+    replace(settings, "            if (next) {\n              playSendSound()\n            }\n", "")
+    for lang, label in (("zh", "发送消息和切换开关时播放短音"), ("en", "Soft sounds for sending messages and toggling switches")):
+        between(f"src/i18n/{lang}.ts", "  settingsSoundEffectsDescription:", "\n",
+                f"  settingsSoundEffectsDescription: '{label}',")
     for part in ("container", "scroll", "column"):
         hook = "list" if part == "container" else part
         attr = "className={styles." + part + "}"

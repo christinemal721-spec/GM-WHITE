@@ -90,7 +90,7 @@ body [style*="--sig-width"] { filter:var(--sea-ink) }
   margin:-8px 0 14px;
 }
 body [data-ocean-home] [class^="greeting-"] {
-  font: 400 clamp(16px,1.4vw,18px)/1.6 Georgia,"Songti SC","Noto Serif CJK SC",SimSun,serif;
+  font: 400 clamp(14px,1.2vw,16px)/1.6 Georgia,"Songti SC","Noto Serif CJK SC",SimSun,serif;
   letter-spacing:.08em;
   padding-left:.08em;
   color:var(--dsw-alias-label-primary);
