@@ -31,6 +31,26 @@ with TemporaryDirectory(dir=root, prefix="ocean-build-") as work:
             raise ValueError(f"Missing Ocean hook in {name}: {old}")
         path.write_text(text.replace(old, new), encoding="utf-8")
 
+    replace("src/index.html", 'name="apple-mobile-web-app-status-bar-style" content="default"',
+            'name="apple-mobile-web-app-status-bar-style" content="black-translucent"')
+    replace("src/index.html", '<meta charset="utf-8" />', '''<meta charset="utf-8" />
+    <script>
+      if (navigator.standalone === true) document.documentElement.setAttribute('data-ocean-standalone', '')
+    </script>''')
+    replace("src/app/App.tsx", "ref={frameRef}", 'ref={frameRef} data-ocean-frame=""')
+    replace("src/app/App.tsx", "className={styles.loadingView}", 'data-ocean-loading="" className={styles.loadingView}')
+    replace("src/components/sider/Sider.tsx", "ref={drawerRef}", 'ref={drawerRef} data-ocean-drawer=""')
+    # Rotating with the drawer open can move the layout across the 768px breakpoint.
+    replace("src/components/sider/drawerMotion.ts", "  dom = next", """  if (!next && dom) {
+    clearTimeout(hideTimer)
+    dragging = false
+    progress = 0
+    const main = dom.drawer.parentElement?.querySelector('main')
+    for (const prop of ['transform', 'transition', 'border-radius', 'overflow']) {
+      main?.style.removeProperty(prop)
+    }
+  }
+  dom = next""")
     replace("src/index.html", "<title>WHITE</title>", "<title>GM WHITE · Ocean</title>")
     replace("src/index.html", "</head>", "<style>" + (root / "ocean/splash.css").read_text(encoding="utf-8") + "</style></head>")
     replace("public/manifest.webmanifest", '"WHITE"', '"WHITE Ocean"')
@@ -217,11 +237,12 @@ let lastWasTide = false""")
         hook = "list" if part == "container" else part
         attr = "className={styles." + part + "}"
         replace(messages, attr, f'data-ocean-{hook}="" ' + attr)
-    replace(messages, "offset - el.clientHeight * 0.18", "offset - Math.max(80, el.clientHeight * 0.18)")
+    replace(messages, "offset - el.clientHeight * 0.18", "offset - Math.max((el.closest('[data-conversation]')?.querySelector('[data-chat-header]')?.clientHeight ?? 64) + 16, el.clientHeight * 0.18)")
     with (stage / "src/app/white.css").open("a", encoding="utf-8") as out:
         out.write("\n" + (root / "ocean/theme.css").read_text(encoding="utf-8"))
         out.write("\n" + (root / "ocean/chrome.css").read_text(encoding="utf-8"))
         out.write("\n" + (root / "ocean/composer.css").read_text(encoding="utf-8"))
+        out.write("\n" + (root / "ocean/standalone.css").read_text(encoding="utf-8"))
     subprocess.run(["node", root / "node_modules/@rspack/cli/bin/rspack.js", "build", "-c", "rspack.config.ts"],
                    env={**os.environ, "NODE_ENV": "production"}, cwd=stage, check=True)
     shutil.copytree(stage / "dist", root / "dist/ocean", dirs_exist_ok=True)
