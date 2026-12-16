@@ -100,7 +100,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const textareaWrapperRef = useRef<HTMLDivElement>(null)
   const mirrorRef = useRef<HTMLDivElement>(null)
   // 打字换行、发送清空时输入框高度平滑变化
-  useSmoothHeight(textareaWrapperRef, mirrorRef)
+  useSmoothHeight(textareaWrapperRef, mirrorRef, isMobile ? 0 : 140)
   const togglesRef = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
@@ -211,7 +211,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     if (isMobile) {
       textareaRef.current?.blur()
     } else {
-      textareaRef.current?.focus()
+      textareaRef.current?.focus({ preventScroll: true })
     }
   }
 

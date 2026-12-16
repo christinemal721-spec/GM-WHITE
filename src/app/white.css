@@ -236,7 +236,7 @@ body[data-font-size='xlarge'] {
 
 /* =====================================================================
  * 冷光浮现：全站统一的展开 / 关闭动效
- * 打开：从微模糊、略小、半透明中浮出（260ms，先快后慢）
+ * 打开：从略小、半透明中浮出（260ms，先快后慢）
  * 关闭：更快地淡出、轻轻下沉（160ms）
  * 元素用 data-motion 声明自己的动效；关闭时由 exitGhost 复制一份带 data-exiting 的影子播放退场。
  * ===================================================================== */
@@ -250,7 +250,6 @@ body[data-font-size='xlarge'] {
 @keyframes white-pop-in {
   from {
     opacity: 0;
-    filter: blur(8px);
     transform: scale(0.96);
   }
 }
@@ -258,7 +257,6 @@ body[data-font-size='xlarge'] {
 @keyframes white-pop-out {
   to {
     opacity: 0;
-    filter: blur(6px);
     transform: translateY(6px) scale(0.98);
   }
 }
@@ -279,7 +277,6 @@ body[data-font-size='xlarge'] {
 @keyframes white-drop-in {
   from {
     opacity: 0;
-    filter: blur(4px);
     transform: translateY(-4px) scale(0.97);
   }
 }
@@ -287,7 +284,6 @@ body[data-font-size='xlarge'] {
 @keyframes white-drop-out {
   to {
     opacity: 0;
-    filter: blur(3px);
     transform: translateY(-2px) scale(0.98);
   }
 }
@@ -296,7 +292,6 @@ body[data-font-size='xlarge'] {
 @keyframes white-panel-in {
   from {
     opacity: 0.4;
-    filter: blur(6px);
     transform: translateX(28px);
   }
 }
@@ -304,7 +299,6 @@ body[data-font-size='xlarge'] {
 @keyframes white-panel-out {
   to {
     opacity: 0;
-    filter: blur(4px);
     transform: translateX(24px);
   }
 }
@@ -313,7 +307,6 @@ body[data-font-size='xlarge'] {
 @keyframes white-sheet-in {
   from {
     opacity: 0.6;
-    filter: blur(6px);
     transform: translateY(36px);
   }
 }
@@ -321,7 +314,6 @@ body[data-font-size='xlarge'] {
 @keyframes white-sheet-out {
   to {
     opacity: 0;
-    filter: blur(4px);
     transform: translateY(28px);
   }
 }
@@ -330,7 +322,6 @@ body[data-font-size='xlarge'] {
 @keyframes white-rise-in {
   from {
     opacity: 0;
-    filter: blur(6px);
     transform: translateY(10px);
   }
 }
@@ -338,7 +329,6 @@ body[data-font-size='xlarge'] {
 @keyframes white-rise-out {
   to {
     opacity: 0;
-    filter: blur(4px);
     transform: translateY(8px);
   }
 }
@@ -347,7 +337,6 @@ body[data-font-size='xlarge'] {
 @keyframes white-toast-in {
   from {
     opacity: 0;
-    filter: blur(6px);
     transform: translateY(-8px) scale(0.97);
   }
 }
@@ -355,7 +344,6 @@ body[data-font-size='xlarge'] {
 @keyframes white-toast-out {
   to {
     opacity: 0;
-    filter: blur(4px);
     transform: translateY(-6px) scale(0.98);
   }
 }
@@ -380,14 +368,12 @@ body[data-font-size='xlarge'] {
 @keyframes white-slide-left-in {
   from {
     opacity: 0;
-    filter: blur(4px);
     transform: translateX(36px);
   }
 }
 @keyframes white-slide-right-in {
   from {
     opacity: 0;
-    filter: blur(4px);
     transform: translateX(-36px);
   }
 }

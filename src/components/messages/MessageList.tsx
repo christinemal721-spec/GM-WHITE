@@ -576,7 +576,10 @@ export const MessageList = ({
       if (natural >= held || held - natural > 320) {
         held = natural
       }
-      column.style.minHeight = `${Math.round(Math.max(held, deleteFloorRef.current))}px`
+      const minHeight = String(Math.round(Math.max(held, deleteFloorRef.current))) + 'px'
+      if (column.style.minHeight !== minHeight) {
+        column.style.minHeight = minHeight
+      }
     }
     applyHoldRef.current = measure
     const resize = new ResizeObserver(measure)
@@ -811,6 +814,7 @@ export const MessageList = ({
     const onWheel = (event: WheelEvent) => {
       markGesture()
       lastUserScrollRef.current = performance.now()
+      scheduleIdle()
       if (event.deltaY < 0) {
         followRef.current = false
       }
@@ -833,10 +837,10 @@ export const MessageList = ({
 
       if (byUser) {
         lastUserScrollRef.current = now
-        if (top < lastTopRef.current - 1 && distance > STICKY_THRESHOLD) {
+        if (top < lastTopRef.current - 1 && distance > 8) {
           // 往上翻：停止跟随，让用户安心看历史。
           followRef.current = false
-        } else if (distance < STICKY_THRESHOLD && cutRef.current === 0) {
+        } else if (distance < STICKY_THRESHOLD && top > lastTopRef.current && cutRef.current === 0) {
           // 自己滑回了底部：恢复跟随。（停在旧片段的底部不算，后面还有更新的消息）
           followRef.current = true
         }
@@ -899,7 +903,10 @@ export const MessageList = ({
       writtenTopRef.current = el.scrollTop
       lastTopRef.current = el.scrollTop
     }
-    el.scrollTo({ top: bottom, behavior: 'smooth' })
+    el.scrollTo({
+      top: bottom,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    })
   }
 
   const shown = messages.slice(start, end)
