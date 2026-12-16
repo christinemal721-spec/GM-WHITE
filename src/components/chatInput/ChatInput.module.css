@@ -443,6 +443,7 @@
 }
 
 .wrapper svg[data-orbit] {
+  stroke-width: 0.9;
   width: 24px;
   height: 24px;
 }
