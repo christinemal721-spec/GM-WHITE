@@ -399,3 +399,67 @@
 .wm-codex-credit img {
   border-radius: 12px;
 }
+
+.pref-theme,
+.pref-preview {
+  display: flex;
+  background: var(--dsw-specific-selector);
+  padding: 4px;
+  border-radius: 13px;
+  margin-top: 10px;
+}
+.pref-theme button {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  min-height: 36px;
+  padding: 0 2px;
+  cursor: pointer;
+  transition: background 0.16s;
+}
+.pref-theme button[aria-pressed='true'] {
+  background: var(--dsw-alias-bg-layer-2);
+  box-shadow: 0 1px 4px #192c4918;
+  color: var(--dsw-alias-label-primary);
+  font-weight: 550;
+}
+.pref-size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 500;
+}
+.pref-size span {
+  font-size: 13px;
+  color: var(--dsw-alias-label-secondary);
+}
+.pref-size input {
+  width: 100%;
+  margin: 8px 0 0;
+  height: 32px;
+  accent-color: var(--white-accent);
+  cursor: pointer;
+}
+.pref-preview {
+  font: var(--dsw-font-markdown-base);
+  justify-content: center;
+  padding: 10px;
+  text-align: center;
+  margin-top: 4px;
+}
+.pref-help {
+  border: 0;
+  background: none;
+  padding: 4px 5px;
+  color: var(--white-icon-active);
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+}

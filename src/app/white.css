@@ -455,7 +455,7 @@ body[data-font-size='xlarge'] {
 }
 
 @media(prefers-reduced-motion:no-preference){
-  button [data-glyph="CheckOutline16"],[data-white-composer] button[aria-pressed=true] [data-glyph="ThinkOutline14"]{animation:white-mark-in .24s ease-out}
+  button [data-glyph="CheckOutline16"],[data-white-composer] button[aria-pressed=true] [data-orbit]{animation:white-mark-in .24s ease-out}
   [data-white-composer] button[aria-pressed=true] [data-glyph="GlobeLanguageOutline14"]{animation:white-orbit .42s ease-out}
   button:active [data-glyph="RefreshOutline16"]{transform:rotate(-360deg);transition:none}
   button [data-glyph="RefreshOutline16"]{transition:transform .42s ease-out}

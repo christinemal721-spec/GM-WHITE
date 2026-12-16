@@ -48,6 +48,14 @@ export const AssistantMessage = memo(function AssistantMessage({
   const view = useReplyView(message, streaming)
   const panelEntry = useSearchPanel((state) => state.entry)
   const notice = streaming ? null : describeReply(message)
+  const problem = message.error
+  const retryable =
+    message.status === 'error' &&
+    problem &&
+    !notice?.action &&
+    (problem.kind === 'upload'
+      ? problem.retryable
+      : problem.kind === 'network' || problem.status === 429 || (problem.status ?? 0) >= 500)
   // 安全拒绝：已下发的思考与正文按协议丢弃，只显示模板答复。
   const refused = message.stopReason === 'refusal'
   const answer = refused ? null : view.answer
@@ -89,7 +97,9 @@ export const AssistantMessage = memo(function AssistantMessage({
             <i />
             <i />
           </span>
-          <span className={styles.waitingText}>{t(compacting ? 'whiteCompacting' : 'whiteWaiting')}</span>
+          <span className={styles.waitingText}>
+            {t(compacting ? 'whiteCompacting' : 'whiteWaiting')}
+          </span>
         </div>
       ) : null}
       {notice?.presentation === 'response' ? (
@@ -104,6 +114,7 @@ export const AssistantMessage = memo(function AssistantMessage({
         <div className={styles.notice}>
           <IconWarningOutline16 />
           <span>
+            {retryable && <strong>{t('retryIntro')} </strong>}
             {notice.text}
             {notice.action === 'apiKey' ? (
               <>
@@ -155,16 +166,30 @@ export const AssistantMessage = memo(function AssistantMessage({
             {responseText && !refused ? (
               <ReadAloudButton messageId={message.id} text={responseText} />
             ) : null}
-            <IconButton
-              icon={<IconRefreshOutline16 />}
-              tooltip={t('regenerate')}
-              tooltipPlacement="bottom"
-              disabled={busy || refused}
-              onClick={() => {
-                stopReadAloud()
-                regenerateReply(sessionId, message.id)
-              }}
-            />
+            {retryable && !refused ? (
+              <Button
+                variant="outlined"
+                size="s"
+                disabled={busy}
+                onClick={() => {
+                  stopReadAloud()
+                  regenerateReply(sessionId, message.id)
+                }}
+              >
+                {t('retry')}
+              </Button>
+            ) : (
+              <IconButton
+                icon={<IconRefreshOutline16 />}
+                tooltip={t('regenerate')}
+                tooltipPlacement="bottom"
+                disabled={busy || refused}
+                onClick={() => {
+                  stopReadAloud()
+                  regenerateReply(sessionId, message.id)
+                }}
+              />
+            )}
           </div>
           {isLast && canContinueReply(message) ? (
             <Button

@@ -171,14 +171,40 @@ export const IconStopFill16 = () => (
 )
 
 export const IconThinkOutline14 = () => (
-  <svg data-glyph="ThinkOutline14" aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
-    <path d="M8 18a5 5 0 0 1-3-9.5A6.5 6.5 0 0 1 17.5 7a5.6 5.6 0 0 1 .2 11H16m-6 3h4M12 17v-4m-3-3 3 3 3-3" />
+  <svg data-orbit=""
+    width={14}
+    height={14}
+    viewBox="0 0 14 14"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.15}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
+  >
+    <ellipse cx="7" cy="7" rx="5.6" ry="2.3" transform="rotate(45 7 7)" />
+    <ellipse cx="7" cy="7" rx="5.6" ry="2.3" transform="rotate(-45 7 7)" />
+    <circle cx="7" cy="7" r="0.6" fill="currentColor" />
   </svg>
 )
 
 export const IconThinkOutline16 = () => (
-  <svg data-glyph="ThinkOutline16" aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
-    <path d="M8 18a5 5 0 0 1-3-9.5A6.5 6.5 0 0 1 17.5 7a5.6 5.6 0 0 1 .2 11H16m-6 3h4M12 17v-4m-3-3 3 3 3-3" />
+  <svg data-orbit=""
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.35}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
+  >
+    <ellipse cx="8" cy="8" rx="6.4" ry="2.6" transform="rotate(45 8 8)" />
+    <ellipse cx="8" cy="8" rx="6.4" ry="2.6" transform="rotate(-45 8 8)" />
+    <circle cx="8" cy="8" r="0.7" fill="currentColor" />
   </svg>
 )
 

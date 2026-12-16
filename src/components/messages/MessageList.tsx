@@ -16,11 +16,7 @@ import {
   getVisibleMessages,
   type MessageVersions,
 } from '../../services/chat/branches.js'
-import {
-  consumeJumpTarget,
-  selectMessageVersion,
-  useChatStore,
-} from '../../services/chat/store.js'
+import { consumeJumpTarget, selectMessageVersion, useChatStore } from '../../services/chat/store.js'
 import { showToast } from '../base/toastState.js'
 import type { Message, Session } from '../../services/chat/types.js'
 import { haptic } from '../../utils/haptic.js'
@@ -34,11 +30,7 @@ import { UserMessage } from './UserMessage.js'
 import { validCompaction } from '../../services/chat/compaction.js'
 import { estimateTokens } from '../../services/chat/context.js'
 import { useSettings } from '../../services/settings.js'
-import {
-  endRoundSelection,
-  tapRound,
-  useRoundSelection,
-} from './roundSelection.js'
+import { endRoundSelection, tapRound, useRoundSelection } from './roundSelection.js'
 import styles from './MessageList.module.css'
 
 /**
@@ -176,6 +168,9 @@ const MessageItem = memo(function MessageItem({
  * iOS 上写 scrollTop 会立刻掐断惯性，这是以前「被拽回」「滑一半卡住」的来源。
  * 贴底跟随按帧合并，惯性结束后再补一次。
  */
+// 仅在本次打开应用期间记住阅读锚点，不保存正文。按消息 ID 恢复，兼容分页和新回复。
+const readingSpots = new Map<string, { id: string; offset: number }>()
+
 export const MessageList = ({
   session,
   streaming,
@@ -234,7 +229,20 @@ export const MessageList = ({
 
   const messages = getVisibleMessages(session)
   const pageSize = isMobile ? PAGE_SIZE_MOBILE : PAGE_SIZE
-  const [visibleCount, setVisibleCount] = useState(pageSize)
+  const [resume] = useState(() => {
+    const spot = readingSpots.get(session.id)
+    if (!spot || useChatStore.getState().jumpTarget?.sessionId === session.id) {
+      return null
+    }
+    const index = messages.findIndex((m) => m.id === spot.id)
+    if (index < 0) {
+      return null
+    }
+    const cut = Math.max(0, messages.length - index - pageSize - 1)
+    return { ...spot, cut, count: Math.max(pageSize, messages.length - cut - index + JUMP_CONTEXT) }
+  })
+  const pendingSpot = useRef(resume)
+  const [visibleCount, setVisibleCount] = useState(resume?.count ?? pageSize)
   const [previousVersions, setPreviousVersions] = useState(() =>
     buildMessageVersions(session, new Map())
   )
@@ -252,15 +260,27 @@ export const MessageList = ({
   const targetIndex = target ? messages.findIndex((message) => message.id === target.messageId) : -1
   // 跳得很远时只画目标附近：前面 JUMP_CONTEXT 条，后面一页；往下滑再接着加载更新的，回到底部时回到最新
   const farJump = targetIndex >= 0 && messages.length - targetIndex > JUMP_WINDOW_FROM
-  const jumpCount = targetIndex >= 0 ? (farJump ? 1 + JUMP_CONTEXT : messages.length - targetIndex + JUMP_CONTEXT) : 0
+  const jumpCount =
+    targetIndex >= 0
+      ? farJump
+        ? 1 + JUMP_CONTEXT
+        : messages.length - targetIndex + JUMP_CONTEXT
+      : 0
   const jumpCut = farJump ? Math.max(0, messages.length - (targetIndex + 1 + pageSize)) : 0
   // 结尾截掉多少条；记下截断时的会话和最后一条，发新消息或换会话就自动回到最新
-  const [tailCut, setTailCut] = useState<{ key: string; count: number } | null>(null)
   const cutKey = `${session.id}:${lastMessageId ?? ''}`
+  const [tailCut, setTailCut] = useState<{ key: string; count: number } | null>(() =>
+    resume?.cut ? { key: cutKey, count: resume.cut } : null
+  )
   const storedCut = tailCut?.key === cutKey ? tailCut.count : 0
   const cut = target && targetIndex >= 0 ? jumpCut : storedCut
   const end = messages.length - cut
-  const renderCount = target && targetIndex >= 0 ? (farJump ? end - targetIndex + JUMP_CONTEXT : Math.max(visibleCount, jumpCount)) : visibleCount
+  const renderCount =
+    target && targetIndex >= 0
+      ? farJump
+        ? end - targetIndex + JUMP_CONTEXT
+        : Math.max(visibleCount, jumpCount)
+      : visibleCount
   const start = Math.max(0, end - renderCount)
   const cutRef = useRef(cut)
   cutRef.current = cut
@@ -400,7 +420,9 @@ export const MessageList = ({
       return
     }
     const step = Math.min(cutRef.current, pageSize)
-    setTailCut((current) => (current ? { ...current, count: Math.max(0, current.count - step) } : null))
+    setTailCut((current) =>
+      current ? { ...current, count: Math.max(0, current.count - step) } : null
+    )
     setVisibleCount((count) => count + step)
   }, [pageSize])
 
@@ -422,10 +444,35 @@ export const MessageList = ({
     requestFollow()
   }, [getScrollEl, loadEarlier, loadNewer, requestFollow])
 
+  // 会话切换时父组件以 id 重新挂载列表。离开前只读取一次可见消息的位置。
   useLayoutEffect(() => {
-    setVisibleCount(pageSize)
-    setTailCut(null)
-  }, [session.id, pageSize])
+    const el = getScrollEl()
+    const id = session.id
+    if (!el) {
+      return
+    }
+    return () => {
+      readingSpots.delete(id)
+      if (!cutRef.current && el.scrollHeight - el.scrollTop - el.clientHeight < STICKY_THRESHOLD) {
+        return
+      }
+      const rect = el.getBoundingClientRect()
+      const scale = rect.height / el.offsetHeight || 1
+      for (const node of el.querySelectorAll<HTMLElement>('[data-msg]')) {
+        const box = node.getBoundingClientRect()
+        if (box.bottom > rect.top + 1 && node.dataset.msg) {
+          readingSpots.set(id, { id: node.dataset.msg, offset: (box.top - rect.top) / scale })
+          if (readingSpots.size > 100) {
+            const oldest = readingSpots.keys().next()
+            if (!oldest.done) {
+              readingSpots.delete(oldest.value)
+            }
+          }
+          break
+        }
+      }
+    }
+  }, [getScrollEl, session.id])
 
   // 从截断的旧片段回到最新后，等新的一页渲染出来再贴底
   const stickAfterCutRef = useRef(false)
@@ -453,6 +500,24 @@ export const MessageList = ({
   useLayoutEffect(() => {
     const anchor = restoreScrollRef.current
     const el = getScrollEl()
+    const spot = pendingSpot.current
+    pendingSpot.current = null
+    if (spot && el) {
+      const node = el.querySelector<HTMLElement>('[data-msg="' + CSS.escape(spot.id) + '"]')
+      if (node) {
+        followRef.current = false
+        const box = el.getBoundingClientRect()
+        el.scrollTop +=
+          (node.getBoundingClientRect().top - box.top) / (box.height / el.offsetHeight || 1) -
+          spot.offset
+        writtenTopRef.current = el.scrollTop
+        lastTopRef.current = el.scrollTop
+        setJumpVisible(
+          cutRef.current > 0 || el.scrollHeight - el.scrollTop - el.clientHeight > JUMP_THRESHOLD
+        )
+        return
+      }
+    }
     if (anchor && el) {
       const switcher = el.querySelector<HTMLElement>(
         `[data-message-version="${CSS.escape(anchor.messageId)}"]`
@@ -469,7 +534,7 @@ export const MessageList = ({
     touchingRef.current = false
     lastUserScrollRef.current = 0
     stickNow()
-  }, [session.id, lastMessageId, getScrollEl, stickNow])
+  }, [session.id, lastMessageId, getScrollEl, stickNow, setJumpVisible])
 
   const jumpPinRef = useRef<(() => void) | null>(null)
   useEffect(() => () => jumpPinRef.current?.(), [])
@@ -572,7 +637,9 @@ export const MessageList = ({
     let held = 0
     const measure = () => {
       const last = column.lastElementChild
-      const natural = last ? last.getBoundingClientRect().bottom - column.getBoundingClientRect().top + 24 : 0
+      const natural = last
+        ? last.getBoundingClientRect().bottom - column.getBoundingClientRect().top + 24
+        : 0
       if (natural >= held || held - natural > 320) {
         held = natural
       }
@@ -627,7 +694,9 @@ export const MessageList = ({
         return
       }
       const last = column.lastElementChild
-      const natural = last ? last.getBoundingClientRect().bottom - el.getBoundingClientRect().top + 24 : 0
+      const natural = last
+        ? last.getBoundingClientRect().bottom - el.getBoundingClientRect().top + 24
+        : 0
       if (natural >= el.clientHeight - 1) {
         deleteFloorRef.current = 0
         applyHoldRef.current?.()
@@ -639,7 +708,10 @@ export const MessageList = ({
 
   // 删除后把记下的那条消息放回原来的位置
   useLayoutEffect(() => {
-    knownIdsRef.current = { sessionId: session.id, ids: new Set(messages.map((message) => message.id)) }
+    knownIdsRef.current = {
+      sessionId: session.id,
+      ids: new Set(messages.map((message) => message.id)),
+    }
     const anchor = deleteAnchorRef.current
     deleteAnchorRef.current = null
     const el = getScrollEl()
@@ -663,7 +735,8 @@ export const MessageList = ({
       lastTopRef.current = el.scrollTop
     }
     // 底下撑着删除留下的空白时不贴底，否则会被拉到空白最底下
-    followRef.current = !deleteFloorRef.current && el.scrollHeight - el.scrollTop - el.clientHeight < STICKY_THRESHOLD
+    followRef.current =
+      !deleteFloorRef.current && el.scrollHeight - el.scrollTop - el.clientHeight < STICKY_THRESHOLD
   })
 
   useEffect(closeSearchPanel, [session.id, lastMessageId])
@@ -688,7 +761,10 @@ export const MessageList = ({
         const box = el.getBoundingClientRect()
         // 键盘弹出时，可见区域的底部以视觉视口为准
         const viewport = window.visualViewport
-        const visibleBottom = Math.min(box.bottom, viewport ? viewport.offsetTop + viewport.height : box.bottom)
+        const visibleBottom = Math.min(
+          box.bottom,
+          viewport ? viewport.offsetTop + viewport.height : box.bottom
+        )
         const rect = editor.getBoundingClientRect()
         const margin = 12
         let delta = 0
@@ -711,7 +787,9 @@ export const MessageList = ({
       if (!(target instanceof HTMLTextAreaElement)) {
         return
       }
-      editor = target.closest<HTMLElement>('[data-msg]')?.querySelector<HTMLElement>('[data-editor]') ?? target
+      editor =
+        target.closest<HTMLElement>('[data-msg]')?.querySelector<HTMLElement>('[data-editor]') ??
+        target
       followRef.current = false
       keepVisible()
       // iOS 键盘动画结束后视口才稳定，再补两次
@@ -793,8 +871,8 @@ export const MessageList = ({
       writtenTopRef.current = el.scrollTop
     }
 
-    const conversation=el.closest('[data-conversation]')
-    const updateHeader=(top:number)=>conversation?.toggleAttribute('data-scrolled',top>4)
+    const conversation = el.closest('[data-conversation]')
+    const updateHeader = (top: number) => conversation?.toggleAttribute('data-scrolled', top > 4)
     updateHeader(el.scrollTop)
     const scheduleIdle = () => {
       clearTimeout(idleTimerRef.current)
@@ -844,7 +922,11 @@ export const MessageList = ({
         if (top < lastTopRef.current - 1 && distance > 8) {
           // 往上翻：停止跟随，让用户安心看历史。
           followRef.current = false
-        } else if (distance < STICKY_THRESHOLD && top > lastTopRef.current && cutRef.current === 0) {
+        } else if (
+          distance < STICKY_THRESHOLD &&
+          top > lastTopRef.current &&
+          cutRef.current === 0
+        ) {
           // 自己滑回了底部：恢复跟随。（停在旧片段的底部不算，后面还有更新的消息）
           followRef.current = true
         }
@@ -909,7 +991,9 @@ export const MessageList = ({
     }
     el.scrollTo({
       top: bottom,
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
     })
   }
 
@@ -952,9 +1036,10 @@ export const MessageList = ({
                   roundId={message.role === 'user' ? message.id : (message.parentId ?? null)}
                   selecting={selecting}
                   onTapRound={onTapRound}
-                  selected={selecting && selectedIds.has(
-                    message.role === 'user' ? message.id : (message.parentId ?? '')
-                  )}
+                  selected={
+                    selecting &&
+                    selectedIds.has(message.role === 'user' ? message.id : (message.parentId ?? ''))
+                  }
                 >
                   <MessageErrorBoundary fallback={t('messageRenderFailed')}>
                     {message.role === 'user' ? (
@@ -1007,7 +1092,9 @@ export const MessageList = ({
             type="button"
             className={clsx(styles.jumpButton, showJump && styles.jumpVisible)}
             data-ripple
+            data-generating={streaming && showJump ? '' : undefined}
             aria-label={t('scrollToBottom')}
+            title={streaming ? t('stillResponding') : t('scrollToBottom')}
             tabIndex={showJump ? 0 : -1}
             onClick={jumpToBottom}
           >

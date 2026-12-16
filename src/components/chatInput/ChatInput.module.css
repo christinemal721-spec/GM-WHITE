@@ -1,6 +1,6 @@
 .wrapper {
   --line-height: 24px;
-  --input-padding-top: 12px;
+  --input-padding-top: 15px;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -18,8 +18,8 @@
     border-color 0.18s,
     box-shadow 0.18s;
   &:focus-within {
-    border-color: color-mix(in srgb, var(--white-mid) 60%, var(--dsw-alias-border-l2));
-    box-shadow: 0 0 0 3px var(--white-icon-glow);
+    border-color: color-mix(in srgb, var(--white-mid) 40%, var(--dsw-alias-border-l2));
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--white-icon-glow) 50%, transparent);
   }
 }
 
@@ -439,5 +439,31 @@
     position: absolute;
     inset-block: calc((100% - 44px) / 2);
     inset-inline: 0;
+  }
+}
+
+.wrapper svg[data-orbit] {
+  width: 24px;
+  height: 24px;
+}
+.wrapper:focus-within {
+  border-color: color-mix(in srgb, var(--white-mid) 32%, var(--dsw-alias-border-l2));
+}
+.toggles :global(.wm-trigger) {
+  margin-right: 6px;
+  position: relative;
+}
+.toggles :global(.wm-trigger)::before {
+  content: '';
+  position: absolute;
+  right: -4px;
+  top: 10px;
+  bottom: 10px;
+  width: 1px;
+  background: var(--dsw-alias-border-l2);
+}
+@container (min-width:310px) {
+  .functionRow {
+    padding: 10px 10px 11px;
   }
 }

@@ -119,3 +119,6 @@
     display: none;
   }
 }
+
+@media(min-width:365px) and (max-width:767px){.welcome{padding-inline:20px}}
+@media(max-width:767px){.caveat{padding:9px 0 7px}}

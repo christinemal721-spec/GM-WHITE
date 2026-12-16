@@ -864,3 +864,12 @@
 .dialog .locationCell .text {
   flex-shrink: 0;
 }
+
+.dialog .row:not(.locationCell):not(:has(> button + button)) > button[role='switch'] {
+  width: 52px;
+  justify-self: end;
+}
+.dialog .row:has(> button[role='switch']) {
+  --option-width: 52px;
+  min-height: 68px;
+}

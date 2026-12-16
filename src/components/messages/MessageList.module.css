@@ -275,3 +275,11 @@
     background-color: transparent;
   }
 }
+
+.jumpButton[data-generating]::after{content:'';position:absolute;top:0;right:0;width:8px;height:8px;background:var(--white-accent);border-radius:50%;border:2px solid var(--dsw-alias-bg-base)}
+@media(prefers-reduced-motion:no-preference){
+ .column{animation:reading-in 150ms ease-out}
+ .jumpButton[data-generating]::after{animation:reply-pulse 1.5s ease-in-out infinite}
+}
+@keyframes reading-in{from{opacity:.35}}
+@keyframes reply-pulse{50%{opacity:.5;transform:scale(.8)}}

@@ -158,3 +158,6 @@
   align-items: center;
   width: 100%;
 }
+
+@media(min-width:365px) and (max-width:767px){.inputContainer{max-width:calc(100% - 40px)}}
+.inputFoot .caveat{padding:9px 0 7px}

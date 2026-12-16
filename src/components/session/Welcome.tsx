@@ -52,7 +52,16 @@ export const Welcome = () => {
     since = t('whiteSinceLast', { time })
   } else if (lastUpdated) {
     const hour = new Date(now).getHours()
-    greeting = t(hour < 6 ? 'whiteListening' : hour < 12 ? 'morningWhite' : hour < 18 ? 'afternoonWhite' : 'eveningWhite')
+    const timed =
+      hour < 6
+        ? 'whiteListening'
+        : hour < 12
+          ? 'morningWhite'
+          : hour < 18
+            ? 'afternoonWhite'
+            : 'eveningWhite'
+    const alternatives = [timed, 'welcomePrompt', 'welcomeListen'] as const
+    greeting = t(alternatives[(sessions.length + new Date(now).getDate()) % alternatives.length])
   }
 
   return (

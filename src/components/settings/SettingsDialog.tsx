@@ -1,3 +1,10 @@
+import { Switch } from '../base/Switch.js'
+import {
+  toggleReadAloud,
+  stopReadAloud,
+  useReadAloud,
+  describeReadAloudError,
+} from '../../services/speech/readAloud.js'
 import clsx from 'clsx'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
@@ -375,68 +382,61 @@ const LocaleSetting = () => {
 /** 正文字体大小：影响对话里的正文、气泡和标题 */
 const FontSizeSetting = () => {
   const t = useTranslate()
-  const fontSize = useSettings((state) => state.fontSize)
+  const size = useSettings((state) => state.fontSize)
+  const options = ['xsmall', 'small', 'standard', 'large', 'xlarge'] as const
+  const labels = [
+    t('settingsFontSizeXSmall'),
+    t('settingsFontSizeSmall'),
+    t('settingsFontSizeStandard'),
+    t('settingsFontSizeLarge'),
+    t('settingsFontSizeXLarge'),
+  ]
+  const index = options.indexOf(size)
   return (
-    <SettingCell
-      label={t('settingsFontSize')}
-      status={null}
-      action={
-        <Select
-          ariaLabel={t('settingsFontSize')}
-          value={fontSize}
-          options={[
-            { value: 'xsmall', label: t('settingsFontSizeXSmall') },
-            { value: 'small', label: t('settingsFontSizeSmall') },
-            { value: 'standard', label: t('settingsFontSizeStandard') },
-            { value: 'large', label: t('settingsFontSizeLarge') },
-            { value: 'xlarge', label: t('settingsFontSizeXLarge') },
-          ]}
-          onChange={setFontSize}
+    <div className={styles.cell}>
+      <label className="pref-size">
+        {t('settingsFontSize')}
+        <span>{labels[index]}</span>
+        <input
+          type="range"
+          data-no-sheet-drag
+          aria-label={t('settingsFontSize')}
+          min={0}
+          max={4}
+          step={1}
+          value={index}
+          aria-valuetext={labels[index]}
+          onChange={(e) => setFontSize(options[Number(e.target.value)])}
         />
-      }
-    />
-  )
-}
-
-/** 深度思考自动折叠：正文开始输出后收起思考过程 */
-const OnOffSelect = ({
-  label,
-  value,
-  onChange,
-}: {
-  label: string
-  value: boolean
-  onChange: (value: boolean) => void
-}) => {
-  const t = useTranslate()
-  return (
-    <Select
-      ariaLabel={label}
-      value={value ? 'on' : 'off'}
-      options={[
-        { value: 'on', label: t('settingsSoundEffectsOn') },
-        { value: 'off', label: t('settingsSoundEffectsOff') },
-      ]}
-      onChange={(next) => onChange(next === 'on')}
-    />
+      </label>
+      <div className="pref-preview">{t('fontPreview')}</div>
+    </div>
   )
 }
 
 const AutoCompactSetting = () => {
   const t = useTranslate()
-  const autoCompact = useSettings((state) => state.autoCompact)
+  const enabled = useSettings((state) => state.autoCompact)
+  const [details, show] = useState(false)
   return (
     <SettingCell
-      label={t('settingsAutoCompact')}
-      description={t('settingsAutoCompactDescription')}
-      status={null}
-      action={
-        <OnOffSelect
-          label={t('settingsAutoCompact')}
-          value={autoCompact}
-          onChange={setAutoCompact}
-        />
+      label={
+        <>
+          {t('settingsAutoCompact')}{' '}
+          <button
+            type="button"
+            className="pref-help"
+            aria-expanded={details}
+            aria-label={t('contextHelp')}
+            onClick={() => show(!details)}
+          >
+            ⓘ
+          </button>
+        </>
       }
+      description={t(details ? 'settingsAutoCompactDescription' : 'compactBrief')}
+      status={null}
+      action={<Switch label={t('settingsAutoCompact')} value={enabled} onChange={setAutoCompact} />}
     />
   )
 }
@@ -468,7 +468,7 @@ const AutoBackupSetting = () => {
           fileTarget ? 'settingsAutoBackupDescription' : 'settingsBackupReminderDescription'
         )}
         status={null}
-        action={<OnOffSelect label={title} value={autoBackup} onChange={setAutoBackup} />}
+        action={<Switch label={title} value={autoBackup} onChange={setAutoBackup} />}
       />
       {autoBackup ? (
         <SettingCell
@@ -518,14 +518,10 @@ const AutoCollapseThinkingSetting = () => {
       description={t('settingsAutoCollapseThinkingDescription')}
       status={null}
       action={
-        <Select
-          ariaLabel={t('settingsAutoCollapseThinking')}
-          value={autoCollapse ? 'on' : 'off'}
-          options={[
-            { value: 'on', label: t('settingsSoundEffectsOn') },
-            { value: 'off', label: t('settingsSoundEffectsOff') },
-          ]}
-          onChange={(value) => setAutoCollapseThinking(value === 'on')}
+        <Switch
+          label={t('settingsAutoCollapseThinking')}
+          value={autoCollapse}
+          onChange={setAutoCollapseThinking}
         />
       }
     />
@@ -542,16 +538,12 @@ const SoundEffectsSetting = () => {
       description={t('settingsSoundEffectsDescription')}
       status={null}
       action={
-        <Select
-          ariaLabel={t('settingsSoundEffects')}
-          value={soundEffects ? 'on' : 'off'}
-          options={[
-            { value: 'on', label: t('settingsSoundEffectsOn') },
-            { value: 'off', label: t('settingsSoundEffectsOff') },
-          ]}
-          onChange={(value) => {
-            setSoundEffects(value === 'on')
-            if (value === 'on') {
+        <Switch
+          label={t('settingsSoundEffects')}
+          value={soundEffects}
+          onChange={(next) => {
+            setSoundEffects(next)
+            if (next) {
               playSendSound()
             }
           }}
@@ -565,9 +557,43 @@ const SoundEffectsSetting = () => {
 const TtsVoiceSetting = () => {
   const t = useTranslate()
   const ttsVoice = useSettings((state) => state.ttsVoice)
+  const supported = useSettings((state) => state.apiSource === 'deepseek')
+  const hasKey = useSettings((state) => !!state.apiKey)
+  const playing = useReadAloud((state) => state.messageId === 'settings-voice-preview')
+  useEffect(
+    () => () => {
+      if (useReadAloud.getState().messageId === 'settings-voice-preview') {
+        stopReadAloud()
+      }
+    },
+    [ttsVoice]
+  )
+  const preview = () => {
+    if (!hasKey) {
+      showToast(t('voiceNeedsKey'))
+      return
+    }
+    try {
+      toggleReadAloud('settings-voice-preview', t('voiceSample'), (error) =>
+        showToast(describeReadAloudError(error))
+      )
+    } catch (error) {
+      showToast(describeReadAloudError(error))
+    }
+  }
   return (
     <SettingCell
-      label={t('settingsTtsVoice')}
+      label={
+        <>
+          {t('settingsTtsVoice')}
+          {supported && (
+            <button type="button" className="pref-help" onClick={preview}>
+              {t(playing ? 'ttsStop' : 'previewVoice')}
+            </button>
+          )}
+        </>
+      }
+      description={supported ? undefined : t('voiceUnavailable')}
       status={null}
       action={
         <Select
@@ -626,23 +652,27 @@ const ThemeSetting = () => {
   const t = useTranslate()
   const value = useSettings((state) => state.themePreference)
   const label = t('avatarMenuSettingsDialogThemeItemLabel')
+  const choices: [ThemePreference, string][] = [
+    ['light', t('avatarMenuSettingsDialogThemeSelectLightOption')],
+    ['dark', t('avatarMenuSettingsDialogThemeSelectDarkOption')],
+    ['system', t('avatarMenuSettingsDialogThemeSelectSystemOption')],
+  ]
   return (
-    <SettingCell
-      label={label}
-      status={null}
-      action={
-        <Select<ThemePreference>
-          ariaLabel={label}
-          value={value}
-          onChange={setThemePreference}
-          options={[
-            { value: 'light', label: t('avatarMenuSettingsDialogThemeSelectLightOption') },
-            { value: 'dark', label: t('avatarMenuSettingsDialogThemeSelectDarkOption') },
-            { value: 'system', label: t('avatarMenuSettingsDialogThemeSelectSystemOption') },
-          ]}
-        />
-      }
-    />
+    <div className={styles.cell}>
+      <div className={styles.label}>{label}</div>
+      <div className="pref-theme" role="group" aria-label={label}>
+        {choices.map(([key, name]) => (
+          <button
+            type="button"
+            key={key}
+            aria-pressed={value === key}
+            onClick={() => setThemePreference(key)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -691,7 +721,10 @@ const useSectionSwipe = (
       panel.style.opacity = ''
     }
     const onStart = (event: TouchEvent) => {
-      if (event.touches.length !== 1) {
+      if (
+        event.touches.length !== 1 ||
+        (event.target instanceof Element && event.target.closest('[data-no-sheet-drag]'))
+      ) {
         drag = null
         return
       }

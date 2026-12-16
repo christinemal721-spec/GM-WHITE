@@ -97,7 +97,7 @@
   overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0;
   padding: 4px 16px calc(20px + env(safe-area-inset-bottom));
 }
 
@@ -126,12 +126,8 @@
 
 .card {
   flex-shrink: 0;
-  padding: 16px 18px;
-  border-radius: 20px;
-  background: var(--ctx-card);
-  box-shadow:
-    0 1px 2px rgba(27, 31, 42, 0.04),
-    0 0 0 1px var(--ctx-line);
+  padding: 18px 4px;
+  border-bottom: 1px solid var(--ctx-line);
 }
 
 /* 用量卡 */
@@ -150,9 +146,9 @@
 }
 
 .bigNumber {
-  font-size: 34px;
+  font-size: 30px;
   line-height: 40px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
   color: var(--dsw-alias-label-primary);
@@ -212,9 +208,7 @@
 }
 
 .tag {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--ctx-field);
+  padding: 2px 6px 2px 0;
   color: var(--dsw-alias-label-secondary);
   font-size: 12px;
   line-height: 18px;
@@ -309,7 +303,8 @@
 
 .quick {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 6px;
   margin-top: 10px;
 
@@ -417,42 +412,6 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
-.switch {
-  position: relative;
-  flex-shrink: 0;
-  width: 50px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  border-radius: 15px;
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 15%, transparent);
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    box-shadow 0.2s ease;
-
-  span {
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: #ffffff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-    transition: transform 0.22s cubic-bezier(0.25, 0.8, 0.35, 1);
-  }
-}
-
-.switchOn {
-  background: var(--white-accent);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--white-accent) 40%, transparent);
-
-  span {
-    transform: translateX(20px);
-  }
-}
-
 /* 两种压缩同时开着时的说明 */
 .stackNote {
   margin: 10px 0 0;
@@ -474,7 +433,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 14px 10px 10px 18px;
+  padding: 16px 0 12px 4px;
 }
 
 .rangeTitle {
@@ -509,9 +468,10 @@
 
 .segment {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 2px;
-  margin: 0 14px 10px;
+  margin: 0 2px 10px;
   padding: 3px;
   border-radius: 12px;
   background: var(--ctx-field);
@@ -570,7 +530,7 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 12px 16px 11px 18px;
+  padding: 12px 4px 11px;
   border-top: 1px solid var(--ctx-line);
   cursor: pointer;
 }
@@ -702,4 +662,41 @@
   .panel {
     width: 100%;
   }
+}
+
+.panel .tagAccent {
+  background: none;
+  color: var(--ctx-ink);
+}
+.panel .stepRow {
+  justify-content: space-between;
+  gap: 6px;
+}
+.panel .stepWord:first-child {
+  margin-right: auto;
+}
+.panel .stepper button:disabled {
+  opacity: 0.34;
+  cursor: default;
+}
+.panel .stepper {
+  flex-shrink: 0;
+}
+.panel .quick button {
+  height: 36px;
+}
+.panel .rangeCard {
+  border: 0;
+}
+.panel .cardHead {
+  flex-wrap: wrap;
+}
+.panel .cardSub {
+  line-height: 18px;
+}
+.panel .clearAll {
+  padding-inline: 5px;
+}
+.panel .segment button {
+  height: 36px;
 }
