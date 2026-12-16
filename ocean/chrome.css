@@ -3,7 +3,7 @@ body.light, body.dark {
   --white-glow: transparent;
   --white-ripple-glow: transparent;
   --ocean-line: color-mix(in srgb,var(--white-icon) 19%,transparent);
-  --ocean-pane: color-mix(in srgb,var(--white-glass) 74%,transparent);
+  --ocean-pane: color-mix(in srgb,var(--white-glass) 38%,transparent);
   --ocean-depth: inset 0 1px 0 #ffffff80,0 3px 12px #102b4910;
 }
 body.dark {
@@ -34,12 +34,12 @@ body [data-conversation] > [data-chat-header] {
   pointer-events:none;
   z-index:-1;
   background:var(--dsw-alias-bg-base);
-  -webkit-backdrop-filter:blur(10px);
-  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(5px);
+  backdrop-filter:blur(5px);
 }
 [data-chat-header]::before {
   inset:0 0 -15px;
-  background:linear-gradient(var(--dsw-alias-bg-base),color-mix(in srgb,var(--dsw-alias-bg-base) 67%,transparent) 67%,transparent);
+  background:linear-gradient(color-mix(in srgb,var(--dsw-alias-bg-base) 64%,transparent),color-mix(in srgb,var(--dsw-alias-bg-base) 32%,transparent) 65%,transparent);
   --fade:linear-gradient(#000 54%,#000c 70%,transparent);
   -webkit-mask-image:var(--fade);
   mask-image:var(--fade);
@@ -87,21 +87,21 @@ body [data-ocean-footer] { background:none }
 [data-ocean-footer]::after {
   content:"";
   position:absolute;
-  inset:4px -16px 0;
+  inset:30px -16px 0;
   z-index:-2;
   pointer-events:none;
   background:var(--dsw-alias-bg-base);
 }
 [data-ocean-footer]::before {
   inset:-24px -16px auto;
-  height:30px;
-  background:color-mix(in srgb,var(--dsw-alias-bg-base) 72%,transparent);
-  --fade:linear-gradient(transparent,#000 28px);
+  height:56px;
+  background:linear-gradient(transparent,var(--dsw-alias-bg-base) 100%);
+  --fade:linear-gradient(transparent,#000 20px);
   -webkit-mask-image:var(--fade);
   mask-image:var(--fade);
 }
 body [data-ocean-footer] [data-white-composer] {
-  background:color-mix(in srgb,var(--dsw-specific-input-major) 90%,transparent);
+  background:color-mix(in srgb,var(--dsw-specific-input-major) 66%,transparent);
   box-shadow:var(--ocean-depth);
 }
 @media(max-width:767px) {
@@ -127,4 +127,23 @@ body [class^="unread-"],
 body [class^="reminderDot-"],
 body .ds-markdown.ds-streaming > :last-child::after {
   box-shadow:none;
+}
+
+/* Send and stop share the same button on both the welcome and conversation screens. */
+body [data-white-composer] button[data-ripple][class*="sendButton-"] {
+  background:var(--white-accent);
+  color:var(--white-on-accent);
+}
+body [data-white-composer] button[data-ripple][class*="sendButton-"][aria-disabled="true"] {
+  background:color-mix(in srgb,var(--white-accent) 19%,var(--dsw-specific-input-major));
+  color:color-mix(in srgb,var(--white-accent) 72%,var(--dsw-specific-input-major));
+}
+@media(hover:hover) {
+  body [data-white-composer] button[data-ripple][class*="sendButton-"]:hover:not([aria-disabled="true"]) {
+    background:color-mix(in srgb,var(--white-accent) 87%,var(--dsw-alias-label-primary));
+  }
+}
+@media(prefers-reduced-transparency:reduce) {
+  body.light,body.dark { --ocean-pane:var(--white-glass) }
+  body [data-ocean-footer] [data-white-composer] { background:var(--dsw-specific-input-major) }
 }
