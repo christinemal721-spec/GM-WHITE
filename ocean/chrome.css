@@ -147,3 +147,16 @@ body [data-white-composer] button[data-ripple][class*="sendButton-"][aria-disabl
   body.light,body.dark { --ocean-pane:var(--white-glass) }
   body [data-ocean-footer] [data-white-composer] { background:var(--dsw-specific-input-major) }
 }
+
+/* Keep the input edges aligned when the first message opens a conversation. */
+body [data-ocean-home] > [class^="welcome-"] { padding-inline:24px }
+body [data-ocean-footer] { width:calc(var(--message-list-max-width) - 48px) }
+@media(max-width:767px) {
+  body [data-ocean-home] > [class^="welcome-"] { padding-inline:16px }
+  body [data-ocean-footer] { width:calc(100% - 32px); max-width:none }
+}
+@media(max-width:364px) {
+  body [data-ocean-home] > [class^="welcome-"] { padding-inline:12px }
+  body [data-ocean-footer] { width:calc(100% - 24px) }
+  [data-ocean-footer]::before,[data-ocean-footer]::after { inset-inline:-12px }
+}
