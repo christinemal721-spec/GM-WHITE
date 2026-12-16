@@ -69,7 +69,13 @@ body.dark {
   --dsw-alias-markdown-inline-code:#152b40;
   --sea-shadow:0 12px 34px #02091145,inset 0 1px #eaf3f509;
   --sea-ink:brightness(0) invert(94%) sepia(8%) saturate(480%) hue-rotate(148deg);
-  --sea-mist:radial-gradient(90% 63% at 0 8%,#78b0be42,transparent 80%),radial-gradient(85% 65% at 91% 18%,#244a7377,transparent),linear-gradient(#10283a,#07111f 83%);
+  --sea-mist:
+    radial-gradient(83% 49% at 0% 22%, #78b0be 0%, #78b0be85 39%, transparent 83%),
+    radial-gradient(86% 48% at 92% 36%, #244a73 0%, #244a7380 42%, transparent 88%),
+    linear-gradient(173deg, #a1c4cd, #638ba2 19%, #193852 43%, #0a1c30 65%, #07111f 84%);
+}
+body.dark [data-ocean-home] > [class^="header-"] button {
+  color:#102d43;
 }
 [data-ocean-home] { background:var(--sea-mist) }
 body [style*="--sig-width"] { filter:var(--sea-ink) }
