@@ -72,9 +72,9 @@ body.dark {
   --sea-shadow:0 12px 34px #02091145,inset 0 1px #eaf3f509;
   --sea-ink:brightness(0) invert(94%) sepia(8%) saturate(480%) hue-rotate(166deg);
   --sea-mist:
-    radial-gradient(83% 49% at 0% 22%, #80add3 0%, #80add385 39%, transparent 83%),
-    radial-gradient(86% 48% at 92% 36%, #244a73 0%, #244a7380 42%, transparent 88%),
-    linear-gradient(173deg, #a6c3dc, #6489af 19%, #193655 43%, #0a1c30 65%, #07111f 84%);
+    radial-gradient(98% 60% at -5% 18%, #80add3 0%, #80add3a3 26%, #80add34d 50%, #80add310 73%, transparent 93%),
+    radial-gradient(102% 58% at 97% 38%, #244a73 0%, #244a73b3 29%, #244a7352 52%, #244a7314 74%, transparent 96%),
+    linear-gradient(173deg, #a6c3dc, #779abf 14%, #456889 29%, #203e60 43%, #112943 56%, #0a1a2d 69%, #07111f 88%);
 }
 body.dark [data-ocean-home] > [class^="header-"] button {
   color:#102d43;

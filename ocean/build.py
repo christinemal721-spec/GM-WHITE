@@ -31,8 +31,8 @@ with TemporaryDirectory(dir=root, prefix="ocean-build-") as work:
     replace("src/index.html", "</head>", "<style>" + (root / "ocean/splash.css").read_text(encoding="utf-8") + "</style></head>")
     replace("public/manifest.webmanifest", '"WHITE"', '"WHITE Ocean"')
     replace("public/manifest.webmanifest", "#ffffff", "#edf3fc")
-    replace("src/i18n/zh.ts", "每次对话，从一句话开始。", "相遇在奇点的嘤咛")
-    replace("src/i18n/en.ts", "Every conversation starts with a word.", "We meet in the whisper of a singularity")
+    replace("src/i18n/zh.ts", "每次对话，从一句话开始。", "愿你的长夏永不凋零")
+    replace("src/i18n/en.ts", "Every conversation starts with a word.", "But thy eternal summer shall not fade.")
     replace("src/index.html", 'content="WHITE"', 'content="WHITE Ocean"')
     shutil.copytree(root / "ocean/icons", stage / "public/icons", dirs_exist_ok=True)
     for size, old in [(180, "apple-touch-icon"), (192, "icon-192"), (512, "icon-512")]:
