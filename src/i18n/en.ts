@@ -406,6 +406,7 @@ export const en = {
   voiceNeedsKey: 'Set an API key to preview this voice.',
   contextEstimateLabel: 'Estimated input',
   contextUsage: '{percent}% used',
+  contextReference: '1M reference scale',
   contextLimit: 'Limit 1M',
   contextIncludedChip: '{count} included',
   contextCompressedChip: '{count} compressed',

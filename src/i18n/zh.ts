@@ -395,6 +395,7 @@ export const zh = {
   voiceNeedsKey: '需要先设置 API Key 才能试听。',
   contextEstimateLabel: '预计发送',
   contextUsage: '已用 {percent}%',
+  contextReference: '参考刻度 1M',
   contextLimit: '上限 1M',
   contextIncludedChip: '纳入 {count} 轮',
   contextCompressedChip: '压缩 {count} 轮',

@@ -364,22 +364,18 @@ export const ContextPanel = ({ session, onClose }: { session: Session; onClose: 
               <span className={styles.bigNumber}>{fmt(sent)}</span>
               <span className={styles.bigUnit}>tokens</span>
             </div>
-            {official && (
-              <>
-                <div className={styles.meter}>
-                  <div
-                    className={clsx(styles.meterFill, styles[`meter_${level}`])}
-                    style={{
-                      width: `${Math.max(1.5, Math.min(100, ratio * 100)).toFixed(1)}%`,
-                    }}
-                  />
-                </div>
-                <div className={styles.meterLegend}>
-                  <span>{t('contextUsage', { percent: (ratio * 100).toFixed(1) })}</span>
-                  <span>{t('contextLimit')}</span>
-                </div>
-              </>
-            )}
+            <div className={styles.meter}>
+              <div
+                className={clsx(styles.meterFill, styles[`meter_${level}`])}
+                style={{
+                  width: `${Math.max(sent ? 1.5 : 0, Math.min(100, ratio * 100)).toFixed(1)}%`,
+                }}
+              />
+            </div>
+            <div className={styles.meterLegend}>
+              <span>{t('contextUsage', { percent: (ratio * 100).toFixed(1) })}</span>
+              <span>{t(official ? 'contextLimit' : 'contextReference')}</span>
+            </div>
             <div className={styles.tags}>
               <span className={styles.tag}>
                 {t('contextIncludedChip', { count: stats.includedCount })}
