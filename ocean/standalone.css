@@ -7,10 +7,10 @@ html[data-ocean-standalone] body::after {
   content:"";
   position:fixed;
   inset:0 0 auto;
-  height:calc(var(--ocean-safe) * 2.4);
+  height:calc(var(--ocean-safe) * 1.9);
   pointer-events:none;
   z-index:100001;
-  background:linear-gradient(180deg,#153a62a8 0%,#23466c98 21%,#33597f70 34%,#517aa63b 49%,#739ac01a 67%,#8eb3d909 84%,transparent);
+  background:linear-gradient(180deg,#638ec41c,#88ade010 40%,transparent);
 }
 html[data-ocean-standalone] body.dark::after {
   height:calc(var(--ocean-safe) * 1.75);
@@ -44,6 +44,19 @@ html[data-ocean-standalone] [data-ocean-frame] > [class^="sider-"] {
 html[data-ocean-standalone] [data-ocean-frame] [class^="collapsed-"] {top:var(--ocean-safe)}
 html[data-ocean-standalone] [data-ocean-frame] [role="alert"] {
   padding-top:calc(12px + var(--ocean-safe));
+}
+/* Anchor to the standalone viewport even if dvh excludes the status bar. */
+@media (max-width:767px) {
+  html[data-ocean-standalone] [data-ocean-frame]:not([data-keyboard]) {
+    inset:0;
+    height:auto;
+  }
+}
+@media (orientation:portrait) and (max-width:767px) {
+  html[data-ocean-standalone] [data-ocean-frame]:not([data-keyboard])
+    :is([data-ocean-home] > [class^="welcome-"], [data-ocean-footer]) {
+    padding-bottom:max(0px,calc(env(safe-area-inset-bottom,0px) - 16px));
+  }
 }
 @media (orientation:landscape) {
   html[data-ocean-standalone] [data-ocean-frame],
