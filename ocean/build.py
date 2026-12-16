@@ -30,7 +30,16 @@ with TemporaryDirectory(dir=root, prefix="ocean-build-") as work:
     replace("src/index.html", "<title>WHITE</title>", "<title>GM WHITE · Ocean</title>")
     replace("src/index.html", "</head>", "<style>" + (root / "ocean/splash.css").read_text(encoding="utf-8") + "</style></head>")
     replace("public/manifest.webmanifest", '"WHITE"', '"WHITE Ocean"')
-    replace("public/manifest.webmanifest", "#ffffff", "#eaf3f5")
+    replace("public/manifest.webmanifest", "#ffffff", "#edf3fc")
+    replace("src/i18n/zh.ts", "每次对话，从一句话开始。", "相遇在奇点的嘤咛")
+    replace("src/i18n/en.ts", "Every conversation starts with a word.", "We meet in the whisper of a singularity")
+    replace("src/index.html", 'content="WHITE"', 'content="WHITE Ocean"')
+    shutil.copytree(root / "ocean/icons", stage / "public/icons", dirs_exist_ok=True)
+    for size, old in [(180, "apple-touch-icon"), (192, "icon-192"), (512, "icon-512")]:
+        for target in ("public/sw.js", "src/index.html" if size == 180 else "public/manifest.webmanifest"):
+            replace(target, f"icons/{old}.png", f"icons/ocean-{size}.png")
+    replace("src/index.html", "icons/icon-192.png", "icons/ocean-192.png")
+    replace("public/sw.js", "PREFIX + 'v1'", "PREFIX + 'v2'")
     replace("src/components/session/Welcome.tsx", "ref={ref} className={styles.container}", 'ref={ref} data-ocean-home="" className={styles.container}')
     replace("src/components/session/Welcome.tsx", '<div className={styles.greeting}>', '<div className="ocean-edition" aria-hidden="true">Ocean</div><div className={styles.greeting}>')
     with (stage / "src/app/white.css").open("a", encoding="utf-8") as out:

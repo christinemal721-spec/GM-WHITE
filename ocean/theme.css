@@ -1,21 +1,21 @@
 /* Ocean — quiet surfaces for reading, diffuse light on the welcome screen. */
 body.light, body.dark {
-  --white-ice: #eaf3f5;
-  --white-mid: #78b0be;
+  --white-ice: #ebf2fc;
+  --white-mid: #80add3;
   --white-indigo: #244a73;
   --white-icon-active: var(--white-on-glass);
-  --white-icon-glow: #78b0be24;
+  --white-icon-glow: #80add324;
   --white-glow: #244a7312;
-  --white-rim: linear-gradient(135deg,#78b0be66,#244a732b);
-  --white-ripple: #78b0beaa;
-  --white-ripple-glow: #78b0be42;
+  --white-rim: linear-gradient(135deg,#80add366,#244a732b);
+  --white-ripple: #80add3aa;
+  --white-ripple-glow: #80add342;
   --dsw-alias-brand-text: var(--white-on-glass);
-  --dsw-alias-button-ghost-active-fill: #78b0be26;
-  --dsw-alias-button-ghost-active-border: #78b0be77;
-  --dsw-alias-button-ghost-active-hover: #78b0be33;
-  --dsw-alias-interactive-bg-hover: #78b0be1a;
-  --dsw-specific-sidebar-nav-item-hover: #78b0be18;
-  --dsw-specific-sidebar-nav-item-active-accent: #78b0be30;
+  --dsw-alias-button-ghost-active-fill: #80add326;
+  --dsw-alias-button-ghost-active-border: #80add377;
+  --dsw-alias-button-ghost-active-hover: #80add333;
+  --dsw-alias-interactive-bg-hover: #80add31a;
+  --dsw-specific-sidebar-nav-item-hover: #80add318;
+  --dsw-specific-sidebar-nav-item-active-accent: #80add330;
   --dsw-alias-button-primary-fill: #244a73;
   --dsw-alias-button-primary-hover: #315f84;
   --dsw-alias-border-l1: color-mix(in srgb,currentColor 6%,transparent);
@@ -25,28 +25,29 @@ body.light, body.dark {
   --dsw-font-markdown-base-strong: 600 calc(16px * var(--white-font-scale))/1.8 var(--dsw-font-family);
 }
 body.light {
-  --white-glass:#fcfefe;
+  --dsw-specific-selector:#eaf1fb;
+  --white-glass:#fcfdff;
   --white-on-glass:#244a73;
-  --white-icon:#39566a;
-  --white-icon-muted:#617987;
-  --white-bubble-fill:linear-gradient(#e2eff3,#e2eff3);
-  --white-bubble-rim:linear-gradient(120deg,#d4e6ec,#cbdee7);
+  --white-icon:#39516e;
+  --white-icon-muted:#627592;
+  --white-bubble-fill:linear-gradient(#e4eefb,#e4eefb);
+  --white-bubble-rim:linear-gradient(120deg,#d7e6f9,#ccdff6);
   --white-bubble-ink:#102942;
-  --dsw-alias-bg-base:#f6fafb;
-  --dsw-specific-sidebar-fill:#eaf3f5;
+  --dsw-alias-bg-base:#f6f9fe;
+  --dsw-specific-sidebar-fill:#ebf2fc;
   --dsw-alias-label-primary:#07111f;
-  --dsw-alias-label-secondary:#365264;
-  --dsw-alias-label-tertiary:#577281;
-  --dsw-alias-label-caption:#607684;
-  --dsw-alias-markdown-inline-code:#e4eef2;
-  --dsw-alias-markdown-code-block:#eaf3f5;
-  --dsw-alias-markdown-code-block-banner:#e1edf1;
+  --dsw-alias-label-secondary:#384f70;
+  --dsw-alias-label-tertiary:#536b89;
+  --dsw-alias-label-caption:#607390;
+  --dsw-alias-markdown-inline-code:#e6eef9;
+  --dsw-alias-markdown-code-block:#ebf2fc;
+  --dsw-alias-markdown-code-block-banner:#e0eaf9;
   --sea-shadow:0 12px 38px #244a7310,0 2px 6px #244a7308;
   --sea-ink:brightness(0) saturate(100%) invert(24%) sepia(26%) saturate(1319%) hue-rotate(170deg);
-  --sea-mist:radial-gradient(100% 66% at 2% 8%,#78b0be40,transparent 80%),radial-gradient(80% 56% at 100% 35%,#244a731a,transparent),linear-gradient(#eaf3f5,#f8fbfc 86%);
+  --sea-mist:radial-gradient(100% 66% at 2% 8%,#80add340,transparent 80%),radial-gradient(80% 56% at 100% 35%,#244a731a,transparent),linear-gradient(#ebf2fc,#f8faff 86%);
 }
 body.dark {
-  --white-mid:#80add3;
+  --dsw-specific-selector:#172c45;
   --white-glass:#112138;
   --white-on-glass:#b6d4f1;
   --white-icon:#b8cce1;
@@ -89,7 +90,7 @@ body [style*="--sig-width"] { filter:var(--sea-ink) }
   margin:-8px 0 14px;
 }
 body [data-ocean-home] [class^="greeting-"] {
-  font: 400 clamp(19px,2vw,24px)/1.6 Georgia,"Songti SC","Noto Serif CJK SC",SimSun,serif;
+  font: 400 clamp(16px,1.4vw,18px)/1.6 Georgia,"Songti SC","Noto Serif CJK SC",SimSun,serif;
   letter-spacing:.08em;
   padding-left:.08em;
   color:var(--dsw-alias-label-primary);
@@ -110,7 +111,42 @@ body [data-conversation] :is(pre,code) { letter-spacing:normal }
   .ocean-edition { display:none }
 }
 
-/* Match the orbit's rendered stroke across different SVG viewboxes. */
+body [data-ocean-home] :is([class^="greeting-"],[class^="since-"]) {
+  width:100%;
+  text-align:center;
+  box-sizing:border-box;
+  text-wrap:balance;
+}
+body [data-ocean-home] [class^="since-"] {
+  letter-spacing:.04em;
+  font-size:11px;
+  color:var(--dsw-alias-label-secondary);
+}
+body [class*="dialog-"] {
+  --field-fill:var(--dsw-specific-selector);
+}
+.pref-preview { text-align:center; text-wrap:balance }
+
+/* Scale line weight by role, leaving filled logos and indicators intact. */
+body svg[data-glyph]:not([data-glyph="EllipsisOutline16"]) {
+  stroke-width:1.8;
+}
+body :is(button,a) svg[data-glyph][width="16"] {
+  width:18px;
+  height:18px;
+}
+body :is([data-ocean-home],[data-conversation]) [class^="header-"] button svg[data-glyph],
+body [data-white-composer] :is(button,.wm-upload) svg[data-glyph] {
+  width:21px;
+  height:21px;
+  stroke-width:1.75;
+}
+body [data-white-composer] button svg[data-glyph="SendOutline16"] {
+  stroke-width:1.95;
+}
+/* The globe's closely spaced meridians need a lighter stroke. */
 body [data-white-composer] button[aria-pressed] svg[data-glyph="GlobeLanguageOutline14"] {
-  stroke-width:1.68;
+  width:19px;
+  height:19px;
+  stroke-width:1.55;
 }
