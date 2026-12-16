@@ -1,0 +1,64 @@
+/* A single compact editing strip, above the existing text and attachment area. */
+.ocean-edit {
+  display:flex;align-items:center;justify-content:space-between;
+  flex:none;min-height:36px;padding:2px 8px 2px 16px;
+  background:var(--dsw-alias-interactive-bg-hover);
+  color:var(--white-on-glass);font-size:14px;font-weight:550;
+}
+.ocean-edit button {
+  width:36px;height:36px;display:grid;place-items:center;
+  background:transparent;border:0;color:inherit;cursor:pointer;
+}
+[data-white-composer]:has(.ocean-edit) {--input-padding-top:9px}
+body [data-white-composer]:has(.ocean-edit) [class^="mirror-"] {
+  max-height:clamp(48px,calc(var(--app-viewport-height,100dvh) * .24),168px);
+}
+body [data-white-composer]:has(.ocean-edit) [class^="remove-"] {opacity:1}
+body [data-white-composer]:has(.ocean-edit) [class^="attachment-"] {width:52px;height:52px}
+@media(max-height:460px) {
+  .ocean-edit {min-height:30px;padding-block:0}
+  .ocean-edit button {height:30px}
+}
+/* Anchor the actual search field to the sidebar trigger, including its initial width. */
+body [data-ocean-search] {
+  --search-time:270ms;
+  opacity:1;
+  pointer-events:none;
+  background:var(--dsw-specific-sidebar-fill);
+  clip-path:inset(0 max(0px,calc(var(--from-right,0px) - 13px)) 0 0);
+  transition:clip-path 200ms var(--white-ease-in),visibility 0s linear 200ms;
+}
+body [data-ocean-search][aria-hidden="false"] {
+  clip-path:inset(0);
+  pointer-events:auto;
+  transition:clip-path var(--search-time) var(--white-ease-out),visibility 0s;
+}
+body [data-ocean-search] > :first-child { transform:none; opacity:1; transition:none }
+body [data-ocean-search] .ocean-dock {
+  position:relative;
+  left:calc(var(--from-left,56px) - 56px - max(0px,50vw - 360px));
+  width:calc(100vw - var(--from-left,56px) - var(--from-right,14px));
+  transform:translateY(calc(var(--from-top,10px) - 10px - env(safe-area-inset-top)));
+  transition:left 200ms var(--white-ease-in),width 200ms var(--white-ease-in),transform 200ms var(--white-ease-in);
+}
+body [data-ocean-search][aria-hidden="false"] .ocean-dock {
+  left:0;
+  width:100%;
+  transform:none;
+  transition-duration:var(--search-time);
+  transition-timing-function:var(--white-ease-out);
+}
+body [data-ocean-search] .ocean-dock label {
+  background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 65%,transparent);
+  box-shadow:inset 0 0 0 1px var(--ocean-line);
+}
+body.dark [data-ocean-search] .ocean-dock label { background:#ffffff0d }
+body [data-ocean-search] .ocean-dock input {font-size:16px;min-width:0}
+body [data-ocean-search] header > button {opacity:0;transition:opacity 100ms}
+body [data-ocean-search][aria-hidden="false"] header > button {opacity:1;transition-delay:120ms}
+body [data-ocean-search][aria-hidden="true"] header + div {opacity:0}
+body [data-ocean-search][data-instant] {transition:none}
+@media(prefers-reduced-motion:reduce) {
+  body [data-ocean-search],body [data-ocean-search] .ocean-dock,
+  body [data-ocean-search][aria-hidden="false"] {transition:none}
+}

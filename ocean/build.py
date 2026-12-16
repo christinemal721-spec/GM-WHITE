@@ -13,6 +13,10 @@ with TemporaryDirectory(dir=root, prefix="ocean-build-") as work:
     for name in ("package.json", "rspack.config.ts", "tsconfig.json", "LICENSE"):
         shutil.copy2(root / name, stage / name)
 
+    # Ocean's message editor uses the shared bottom composer. Never patch the stable checkout.
+    subprocess.run(["git", "apply", "--no-index", "--directory=" + stage.name,
+                    "--ignore-space-change", "ocean/edit.patch"], cwd=root, check=True)
+    shutil.copyfile(root / "ocean/useComposerEdit.ts", stage / "src/components/chatInput/useComposerEdit.ts")
     # Keep browser preferences, API keys, chat database and offline caches separate.
     for path in [*stage.glob("src/**/*.ts"), *stage.glob("src/**/*.tsx"),
                  stage / "src/index.html", stage / "public/sw.js"]:
@@ -97,6 +101,27 @@ let lastWasTide = false""")
     # Keep the modal stack, focus and Escape handling for settings and its nested dialogs.
     for page in ("historySearch/HistorySearchPage", "about/AboutPage"):
         replace(f"src/components/{page}.tsx", "ref={pageRef}", 'ref={pageRef} data-ocean-page=""')
+    search_state = "src/components/historySearch/historySearchState.ts"
+    replace(search_state, "    pageEl.style.transition = 'none'", """    const dock = pageEl.querySelector<HTMLElement>('.ocean-dock')
+    if (dock) dock.style.transition = 'none'
+    pageEl.style.transition = 'none'""")
+    replace(search_state, "    pageEl.style.transition = ''", """    pageEl.style.transition = ''
+    if (dock) dock.style.transition = ''""")
+    bubble = "src/components/messages/UserMessage.module.css"
+    between(bubble, "  border: 1px solid transparent;\n  background:\n    var(--white-bubble-fill)", "  white-space: pre-wrap;", """  border: 0;
+  background: var(--white-bubble-fill);
+  box-shadow: none;
+""")
+    replace(bubble, "  padding: 10px 16px;", "  padding: 11px 17px;")
+    search = "src/components/historySearch/HistorySearchPage.tsx"
+    replace(search, 'ref={pageRef} data-ocean-page=""', """ref={pageRef} data-ocean-search=""
+      data-instant={!open && closing === 'instant' ? '' : undefined}""")
+    replace(search, "  const headerRef = useRef<HTMLElement>(null)\n", "")
+    between(search, "  // 空的时候搜索框", "  useEdgeSwipeBack(", "")
+    replace(search, "<header ref={headerRef}", "<header")
+    replace(search, "className={clsx(styles.dock, !q && styles.idle)}", 'className="ocean-dock"')
+    replace(search, "placeholder={t('searchHistoryPlaceholder')}", "placeholder={t('siderSearch')}")
+    between(search, "            <div className={styles.hint}", "          </div>\n        </header>", "")
     modal = "src/components/base/Modal.tsx"
     replace(modal, "import clsx", "import { useEdgeSwipeBack } from '../historySearch/useEdgeSwipeBack.js'\nimport clsx")
     replace(modal, "  motion = 'pop',", "  motion = 'pop',\n  edgeDisabled = false,")
@@ -172,6 +197,7 @@ let lastWasTide = false""")
     with (stage / "src/app/white.css").open("a", encoding="utf-8") as out:
         out.write("\n" + (root / "ocean/theme.css").read_text(encoding="utf-8"))
         out.write("\n" + (root / "ocean/chrome.css").read_text(encoding="utf-8"))
+        out.write("\n" + (root / "ocean/composer.css").read_text(encoding="utf-8"))
     subprocess.run(["node", root / "node_modules/@rspack/cli/bin/rspack.js", "build", "-c", "rspack.config.ts"],
                    env={**os.environ, "NODE_ENV": "production"}, cwd=stage, check=True)
     shutil.copytree(stage / "dist", root / "dist/ocean", dirs_exist_ok=True)
