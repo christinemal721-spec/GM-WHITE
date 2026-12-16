@@ -42,6 +42,58 @@ with TemporaryDirectory(dir=root, prefix="ocean-build-") as work:
     replace("public/sw.js", "PREFIX + 'v1'", "PREFIX + 'v2'")
     replace("src/components/session/Welcome.tsx", "ref={ref} className={styles.container}", 'ref={ref} data-ocean-home="" className={styles.container}')
     replace("src/components/session/Welcome.tsx", '<div className={styles.greeting}>', '<div className="ocean-edition" aria-hidden="true">Ocean</div><div className={styles.greeting}>')
+    welcome = "src/components/session/Welcome.tsx"
+    replace(welcome, "import { useState }", "import { useEffect, useState }")
+    replace(welcome, "import { useChatStore } from '../../services/chat/store.js'", "")
+    replace(welcome, "/** 离开超过这么久才说「你回来了」 */\nconst RETURN_AFTER_MS = 30 * 60 * 1000", """const greetingKey = 'gmocean:last-greeting'
+let lastWasTide = false""")
+    def between(name, start, end, content):
+        text = (stage / name).read_text(encoding="utf-8")
+        left = text.index(start)
+        right = text.index(end, left)
+        replace(name, text[left:right], content)
+
+    between(welcome, "  const sessions =", "  return (\n    <div ref={ref}", """  const [tide] = useState(() => {
+    try { return localStorage.getItem(greetingKey) !== 'tide' }
+    catch { return !lastWasTide }
+  })
+  useEffect(() => {
+    lastWasTide = tide
+    try { localStorage.setItem(greetingKey, tide ? 'tide' : 'back') } catch { /* memory only */ }
+  }, [tide])
+  const greeting = t(tide ? 'whiteFirstMeet' : 'whiteReturned')
+
+""")
+    replace(welcome, "          {since ? <div className={styles.since}>{since}</div> : null}\n", "")
+    replace("src/i18n/zh.ts", "whiteFirstMeet: '我在等你。'", "whiteFirstMeet: '潮汐如约而至。'")
+    replace("src/i18n/en.ts", "whiteFirstMeet: 'I was waiting for you.'", "whiteFirstMeet: 'The tide arrives as promised.'")
+    replace("src/i18n/en.ts", "whiteReturned: 'You came back.'", "whiteReturned: 'Welcome back.'")
+    replace("src/i18n/zh.ts", "siderSearch: '搜索'", "siderSearch: '搜索对话内容…'")
+    replace("src/i18n/en.ts", "siderSearch: 'Search'", "siderSearch: 'Search conversations…'")
+
+    sider = "src/components/sider/Sider.tsx"
+    replace(sider, "  NewChatIcon,\n", "")
+    replace(sider, "import { newChat, removeSession", "import { removeSession")
+    between(sider, '      <button\n        type="button"\n        className={styles.newChat}', '      <div className={styles.listWrap}', """      <button
+        type="button"
+        className="ocean-search"
+        aria-label={t('historySearchTitle')}
+        onClick={(event) => openHistorySearch(event.currentTarget)}
+      >
+        <IconSearchOutline16 />
+        <span>{t('siderSearch')}</span>
+      </button>
+""")
+    between(sider, '        <button\n          type="button"\n          className={styles.settings}\n          aria-label={t(\'historySearchTitle\')}', '        <button type="button" className={styles.settings}', "")
+    view = "src/components/session/SessionView.tsx"
+    replace(view, "import { IconDataOutline16 }", "import { newChat } from '../../services/chat/store.js'\nimport { IconDataOutline16, IconNewChatOutline20 }")
+    replace(view, "            {t('contextManagerButton')}\n          </button>", """            {t('contextManagerButton')}
+          </button>
+          {!siderCollapsed && (
+            <button type="button" className="ocean-new" aria-label={t('newChat')} title={t('newChat')} onClick={newChat}>
+              <IconNewChatOutline20 />
+            </button>
+          )}""")
     # Keep the modal stack, focus and Escape handling for settings and its nested dialogs.
     for page in ("historySearch/HistorySearchPage", "about/AboutPage"):
         replace(f"src/components/{page}.tsx", "ref={pageRef}", 'ref={pageRef} data-ocean-page=""')

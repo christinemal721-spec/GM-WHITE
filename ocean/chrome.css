@@ -230,3 +230,33 @@ body [data-ocean-settings] [data-sheet-head] > [id] {
   body [data-ocean-settings],body [data-ocean-settings][data-exiting] { animation:none }
   body [data-ocean-settings][data-exiting] { visibility:hidden }
 }
+
+.ocean-search {
+  display:flex;
+  align-items:center;
+  box-sizing:border-box;
+  flex:none;
+  width:100%;
+  height:44px;
+  gap:10px;
+  padding:0 16px;
+  border-radius:999px;
+  border:1px solid var(--ocean-line);
+  background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 65%,transparent);
+  color:var(--dsw-alias-label-secondary);
+  font:400 15px/1.4 var(--dsw-font-family);
+  cursor:text;
+}
+body.dark .ocean-search {background:#ffffff0d}
+body .ocean-search svg[data-glyph] {width:19px;height:19px}
+.ocean-search:is(:hover,:focus-visible) {border-color:var(--white-mid)}
+body [data-chat-header] > button.ocean-new:last-child {
+  display:grid;
+  place-items:center;
+  width:36px;
+  height:36px;
+  flex:none;
+  margin-left:10px;
+  padding:0;
+  cursor:pointer;
+}
