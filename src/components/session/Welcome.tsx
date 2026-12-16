@@ -51,7 +51,8 @@ export const Welcome = () => {
           : t('whiteMinutes', { m: minutes })
     since = t('whiteSinceLast', { time })
   } else if (lastUpdated) {
-    greeting = t('whiteListening')
+    const hour = new Date(now).getHours()
+    greeting = t(hour < 6 ? 'whiteListening' : hour < 12 ? 'morningWhite' : hour < 18 ? 'afternoonWhite' : 'eveningWhite')
   }
 
   return (

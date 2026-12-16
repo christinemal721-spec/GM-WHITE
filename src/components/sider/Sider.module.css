@@ -345,3 +345,8 @@
   line-height: 1;
   color: var(--dsw-alias-label-tertiary);
 }
+
+.sider .newChat {height:44px;border-radius:16px;box-shadow:0 2px 8px #2c477011; background:linear-gradient(var(--white-glass),var(--white-glass)) padding-box,var(--white-rim) border-box;color:var(--white-on-glass)}
+.sider .sectionHeader {font-size:12px;font-weight:500;letter-spacing:.05em}
+.sider .bottom {border-top:1px solid var(--dsw-alias-border-l1);padding-top:8px}
+.sider .settingsIcon svg {width:20px;height:20px}

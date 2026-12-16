@@ -240,14 +240,6 @@
   white-space: nowrap;
 }
 
-.modelGroup {
-  flex-shrink: 0;
-  overflow: hidden;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 14px;
-  background-color: var(--dsw-alias-bg-base);
-}
-
 .modelGroupHead {
   display: flex;
   align-items: center;
@@ -255,9 +247,10 @@
   gap: 8px;
   box-sizing: border-box;
   width: 100%;
-  padding: 12px 14px;
+  padding: 10px 6px;
   border: none;
-  background-color: var(--dsw-specific-selector);
+  border-radius: 12px;
+  background-color: transparent;
   color: var(--dsw-alias-label-primary);
   font: inherit;
   text-align: left;
@@ -270,6 +263,7 @@
 }
 
 .modelGroupName {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   font-size: 15px;
@@ -280,56 +274,12 @@
 }
 
 .modelGroupMeta {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 8px;
-  color: var(--dsw-alias-label-tertiary);
-}
-
-.modelGroupCount {
-  color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.modelGroupList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 12px 14px 14px;
-}
-
-.modelChoice {
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  box-sizing: border-box;
-  max-width: 100%;
-  padding: 7px 11px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 12px;
-  background-color: transparent;
-  color: var(--dsw-alias-label-primary);
-  font: inherit;
-  font-size: 13px;
-  line-height: 20px;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background-color var(--ds-transition-duration) var(--ds-ease-in-out),
-    border-color var(--ds-transition-duration) var(--ds-ease-in-out),
-    color var(--ds-transition-duration) var(--ds-ease-in-out);
-}
-
-.modelChoice svg {
   flex-shrink: 0;
-  color: currentColor;
-}
-
-.modelChoiceName {
-  min-width: 0;
-  overflow-wrap: anywhere;
+  align-items: center;
+  gap: 8px;
+  color: var(--dsw-alias-label-tertiary);
 }
 
 .modelPro {
@@ -345,28 +295,13 @@
 
 .modelRecommended {
   flex-shrink: 0;
-  padding: 1px 6px;
-  border: 1px solid var(--dsw-alias-brand-primary);
+  padding: 1px 7px;
+  background: linear-gradient(110deg, #74afff28, #b09bff29);
   border-radius: 999px;
   color: var(--dsw-alias-brand-primary);
   font-size: 10px;
   font-weight: 600;
   line-height: 16px;
-}
-
-.modelChoice:hover:not(:disabled) {
-  background-color: var(--dsw-alias-interactive-bg-hover);
-}
-
-.modelChoice:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.modelChoiceActive {
-  border-color: var(--dsw-alias-brand-primary);
-  background-color: var(--dsw-alias-button-ghost-active-fill);
-  color: var(--dsw-alias-brand-text);
 }
 
 .modelPickerDialog {
@@ -432,21 +367,11 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
-.pickerSource {
-  flex-shrink: 0;
-  overflow: hidden;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 11px;
-  line-height: 16px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .pickerGroups {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 10px;
+  gap: 0;
   min-height: 0;
   padding-right: 2px;
   overflow-y: auto;
@@ -807,9 +732,5 @@
     max-height: 760px;
     padding-bottom: calc(22px + env(safe-area-inset-bottom));
     border-radius: 24px 24px 0 0;
-  }
-
-  .modelChoice {
-    min-height: 36px;
   }
 }

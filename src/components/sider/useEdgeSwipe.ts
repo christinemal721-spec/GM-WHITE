@@ -57,7 +57,9 @@ export const useEdgeSwipe = (enabled: boolean) => {
       // 在输入框里拖动光标、在弹窗上滑动，都不该开合侧栏
       if (
         event.target instanceof Element &&
-        event.target.closest('input, textarea, [contenteditable="true"], [role="dialog"], [data-motion="fade"]')
+        event.target.closest(
+          '.wm-switch, input, textarea, [contenteditable="true"], [role="dialog"], [data-motion="fade"]'
+        )
       ) {
         tracking = false
         return
@@ -125,8 +127,7 @@ export const useEdgeSwipe = (enabled: boolean) => {
           : 0
       const x = event.changedTouches[0]?.clientX ?? last?.x ?? startX
       const progress = progressAt(x)
-      const open =
-        Math.abs(velocity) > FLING_VELOCITY ? velocity > 0 : progress > 0.5
+      const open = Math.abs(velocity) > FLING_VELOCITY ? velocity > 0 : progress > 0.5
       if (open !== startOpen) {
         haptic()
       }

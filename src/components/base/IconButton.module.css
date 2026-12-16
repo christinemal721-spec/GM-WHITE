@@ -59,3 +59,9 @@
 .primary {
   color: var(--white-icon);
 }
+
+.button svg[data-glyph]{width:18px;height:18px}
+.button.xl svg[data-glyph],.button.m svg[data-glyph]{width:21px;height:21px}
+@media(prefers-reduced-motion:no-preference){
+ .button:active:not(:disabled){transform:scale(.94)}
+}

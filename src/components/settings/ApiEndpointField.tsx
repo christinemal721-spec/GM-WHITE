@@ -17,7 +17,13 @@ import { ModelPicker } from './ModelPicker.js'
 import styles from './Settings.module.css'
 
 /** API 来源 + 当前模型；模型列表放在独立的选择面板里。 */
-export const ApiEndpointField = ({ keyField, onSourceSwitched }: { keyField: ReactNode; onSourceSwitched?: () => void }) => {
+export const ApiEndpointField = ({
+  keyField,
+  onSourceSwitched,
+}: {
+  keyField: ReactNode
+  onSourceSwitched?: () => void
+}) => {
   const t = useTranslate()
   const source = useSettings((state) => state.apiSource)
   const baseUrl = useSettings((state) => state.apiBaseUrl)
@@ -51,7 +57,11 @@ export const ApiEndpointField = ({ keyField, onSourceSwitched }: { keyField: Rea
 
   // Custom URL edits reload on blur, never on every keystroke.
   useEffect(() => {
-    if (source !== 'deepseek' && apiKey && (source !== 'custom' || useSettings.getState().apiBaseUrl.trim())) {
+    if (
+      source !== 'deepseek' &&
+      apiKey &&
+      (source !== 'custom' || useSettings.getState().apiBaseUrl.trim())
+    ) {
       void useModels.getState().load()
     }
   }, [apiKey, source])
@@ -67,10 +77,13 @@ export const ApiEndpointField = ({ keyField, onSourceSwitched }: { keyField: Rea
         </Button>
       </div>
       <div className={styles.currentModel}>
-        <span className={styles.currentModelName} title={modelDisplayName(model)}>
-          {modelDisplayName(model)}
+        <span
+          className={styles.currentModelName}
+          title={modelDisplayName(model, source === 'siliconflow')}
+        >
+          {modelDisplayName(model, source === 'siliconflow')}
         </span>
-        {isRecommendedModel(model) ? (
+        {isRecommendedModel(model, source === 'siliconflow') ? (
           <span className={styles.modelRecommended}>{t('modelRecommended')}</span>
         ) : null}
       </div>
@@ -150,7 +163,9 @@ export const ApiEndpointField = ({ keyField, onSourceSwitched }: { keyField: Rea
             <div className={styles.description}>
               {t('settingsDeepseekFixedModel', { model: modelDisplayName(model) })}
             </div>
-          ) : source === 'custom' ? modelField : null}
+          ) : source === 'custom' ? (
+            modelField
+          ) : null}
         </div>
       </div>
       {keyField}

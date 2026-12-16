@@ -146,18 +146,23 @@ const SettingsContent = ({
         >
           {section === 'general' ? (
             <>
+              <h3 className="wm-section">{t('uiAppearance')}</h3>
               <ThemeSetting />
               <LocaleSetting />
               <FontSizeSetting />
+              <h3 className="wm-section">{t('uiChat')}</h3>
               <AutoCollapseThinkingSetting />
               <AutoCompactSetting />
+              <h3 className="wm-section">{t('uiSound')}</h3>
               <SoundEffectsSetting />
               <TtsVoiceSetting />
               <LocationSetting />
+              <h3 className="wm-section">{t('uiAbout')}</h3>
               <DevCreditsSetting />
             </>
           ) : (
             <>
+              <h3 className="wm-section">{t('uiModels')}</h3>
               <ApiEndpointField
                 keyField={<ApiKeyField editor={apiKeyEditor} />}
                 onSourceSwitched={() => {
@@ -166,6 +171,7 @@ const SettingsContent = ({
                 }}
               />
               {apiSource === 'deepseek' ? <BalanceSetting /> : null}
+              <h3 className="wm-section">{t('uiHistory')}</h3>
               <ImportHistory historyImport={historyImport} disabled={historyBusy} />
               <ExportHistory disabled={historyBusy} />
               <AutoBackupSetting />

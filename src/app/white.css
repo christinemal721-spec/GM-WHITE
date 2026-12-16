@@ -20,8 +20,8 @@ body {
   --white-accent: var(--white-indigo);
   /* 用户气泡：冰蓝底 + 签名渐变细边，深靛色字 */
   /* 浅色：冰蓝纯色铺满（不做渐变，长消息也均匀） */
-  --white-bubble-fill: linear-gradient(#dbe8fe, #dbe8fe);
-  --white-bubble-rim: linear-gradient(135deg, #cddcfd, #b9c6fd);
+  --white-bubble-fill: linear-gradient(#edf3ff, #edf3ff);
+  --white-bubble-rim: linear-gradient(135deg, #e5edfc, #dde6fc);
   --white-bubble-ink: #141a3a;
   --white-bubble-glow: 0 1px 2px rgba(20, 26, 58, 0.06);
   --white-on-accent: #ffffff;
@@ -44,7 +44,7 @@ body {
   --dsw-specific-bubble: #ffffff;
 
   /* 浅色底：带一点冷调的灰白，让白色的气泡、输入框浮起来 */
-  --dsw-alias-bg-base: #f6f7fb;
+  --dsw-alias-bg-base: #fafbfe;
   --dsw-alias-bg-layer-2: #ffffff;
   --dsw-alias-bg-layer-3: #ffffff;
   --dsw-alias-border-l1: rgba(27, 31, 42, 0.05);
@@ -66,9 +66,9 @@ body {
   --dsw-specific-sidebar-nav-item-hover: rgba(92, 107, 254, 0.05);
   --dsw-specific-sidebar-nav-item-active-accent: rgba(92, 107, 254, 0.1);
 
-  --dsw-font-markdown-h1: 700 calc(24px * var(--white-font-scale)) / calc(34px * var(--white-font-scale)) var(--dsw-font-family);
-  --dsw-font-markdown-h2: 700 calc(22px * var(--white-font-scale)) / calc(32px * var(--white-font-scale)) var(--dsw-font-family);
-  --dsw-font-markdown-h3: 700 calc(20px * var(--white-font-scale)) / calc(30px * var(--white-font-scale)) var(--dsw-font-family);
+  --dsw-font-markdown-h1: 650 calc(23px * var(--white-font-scale)) / calc(34px * var(--white-font-scale)) var(--dsw-font-family);
+  --dsw-font-markdown-h2: 620 calc(21px * var(--white-font-scale)) / calc(32px * var(--white-font-scale)) var(--dsw-font-family);
+  --dsw-font-markdown-h3: 600 calc(19px * var(--white-font-scale)) / calc(30px * var(--white-font-scale)) var(--dsw-font-family);
   --dsw-font-markdown-h4: 600 calc(16px * var(--white-font-scale)) / calc(28px * var(--white-font-scale)) var(--dsw-font-family);
   --dsw-font-markdown-base: calc(16px * var(--white-font-scale)) / calc(28px * var(--white-font-scale)) var(--dsw-font-family);
   --dsw-font-markdown-base-strong: 600 calc(16px * var(--white-font-scale)) / calc(28px * var(--white-font-scale)) var(--dsw-font-family);
@@ -98,7 +98,7 @@ body[data-ds-dark-theme] {
   --white-ripple: rgba(189, 216, 253, 0.9);
   --white-ripple-glow: rgba(140, 158, 255, 0.45);
 
-  --dsw-alias-bg-base: #0b0d12;
+  --dsw-alias-bg-base: #10131b;
   --dsw-alias-bg-layer-2: #12151c;
   --dsw-alias-bg-layer-3: #181c25;
   --dsw-alias-bg-skeleton: rgba(189, 216, 253, 0.06);
@@ -453,3 +453,12 @@ body[data-font-size='xlarge'] {
 [data-exiting][data-dismissed] * {
   animation: none !important;
 }
+
+@media(prefers-reduced-motion:no-preference){
+  button [data-glyph="CheckOutline16"],[data-white-composer] button[aria-pressed=true] [data-glyph="ThinkOutline14"]{animation:white-mark-in .24s ease-out}
+  [data-white-composer] button[aria-pressed=true] [data-glyph="GlobeLanguageOutline14"]{animation:white-orbit .42s ease-out}
+  button:active [data-glyph="RefreshOutline16"]{transform:rotate(-360deg);transition:none}
+  button [data-glyph="RefreshOutline16"]{transition:transform .42s ease-out}
+}
+@keyframes white-orbit{from{transform:rotate(-180deg)}}
+@keyframes white-mark-in{from{transform:scale(.72);opacity:.35}}

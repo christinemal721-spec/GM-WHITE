@@ -125,3 +125,5 @@
     font-size: 16px;
   }
 }
+
+.item.active {background-color:var(--white-icon-glow);color:var(--dsw-alias-label-primary);font-weight:500}

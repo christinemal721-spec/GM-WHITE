@@ -33,7 +33,7 @@
   padding: 10px 16px;
   border-radius: 22px 22px 8px 22px;
   font-size: calc(16px * var(--white-font-scale, 1));
-  line-height: calc(24px * var(--white-font-scale, 1));
+  line-height: calc(26px * var(--white-font-scale, 1));
   color: var(--white-bubble-ink);
   /* 签名渐变铺满：冰蓝到靛蓝的底 + 同色系细边，浅色带轻投影、深色带冷光 */
   border: 1px solid transparent;
