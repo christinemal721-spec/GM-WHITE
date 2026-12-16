@@ -42,8 +42,19 @@ with TemporaryDirectory(dir=root, prefix="ocean-build-") as work:
     replace("public/sw.js", "PREFIX + 'v1'", "PREFIX + 'v2'")
     replace("src/components/session/Welcome.tsx", "ref={ref} className={styles.container}", 'ref={ref} data-ocean-home="" className={styles.container}')
     replace("src/components/session/Welcome.tsx", '<div className={styles.greeting}>', '<div className="ocean-edition" aria-hidden="true">Ocean</div><div className={styles.greeting}>')
+    header = "src/components/session/MobileHeader.tsx"
+    replace(header, "{onContext ? (", '<div className="ocean-tools">{onContext ? (')
+    replace(header, "</>", "</div></>")
+    replace("src/components/session/SessionView.tsx", "ref={inputRef}", 'data-ocean-footer="" ref={inputRef}')
+    messages = "src/components/messages/MessageList.tsx"
+    for part in ("container", "scroll", "column"):
+        hook = "list" if part == "container" else part
+        attr = "className={styles." + part + "}"
+        replace(messages, attr, f'data-ocean-{hook}="" ' + attr)
+    replace(messages, "offset - el.clientHeight * 0.18", "offset - Math.max(80, el.clientHeight * 0.18)")
     with (stage / "src/app/white.css").open("a", encoding="utf-8") as out:
         out.write("\n" + (root / "ocean/theme.css").read_text(encoding="utf-8"))
+        out.write("\n" + (root / "ocean/chrome.css").read_text(encoding="utf-8"))
     subprocess.run(["node", root / "node_modules/@rspack/cli/bin/rspack.js", "build", "-c", "rspack.config.ts"],
                    env={**os.environ, "NODE_ENV": "production"}, cwd=stage, check=True)
     shutil.copytree(stage / "dist", root / "dist/ocean", dirs_exist_ok=True)
