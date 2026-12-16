@@ -42,6 +42,9 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
+  // A nested preview owns its own offline shell. Never cache it as the main index.
+  if (url.href.startsWith(new URL('./ocean/', self.registration.scope).href)) return
+
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)

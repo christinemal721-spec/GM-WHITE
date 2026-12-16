@@ -1,0 +1,104 @@
+/* Ocean — quiet surfaces for reading, diffuse light on the welcome screen. */
+body.light, body.dark {
+  --white-ice: #eaf3f5;
+  --white-mid: #78b0be;
+  --white-indigo: #244a73;
+  --white-icon-active: var(--white-on-glass);
+  --white-icon-glow: #78b0be24;
+  --white-glow: #244a7312;
+  --white-rim: linear-gradient(135deg,#78b0be66,#244a732b);
+  --white-ripple: #78b0beaa;
+  --white-ripple-glow: #78b0be42;
+  --dsw-alias-brand-text: var(--white-on-glass);
+  --dsw-alias-button-ghost-active-fill: #78b0be26;
+  --dsw-alias-button-ghost-active-border: #78b0be77;
+  --dsw-alias-button-ghost-active-hover: #78b0be33;
+  --dsw-alias-interactive-bg-hover: #78b0be1a;
+  --dsw-specific-sidebar-nav-item-hover: #78b0be18;
+  --dsw-specific-sidebar-nav-item-active-accent: #78b0be30;
+  --dsw-alias-button-primary-fill: #244a73;
+  --dsw-alias-button-primary-hover: #315f84;
+  --dsw-alias-border-l1: color-mix(in srgb,currentColor 6%,transparent);
+  --dsw-alias-border-l2: color-mix(in srgb,currentColor 12%,transparent);
+  --dsw-font-family: -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --dsw-font-markdown-base: calc(16px * var(--white-font-scale))/1.8 var(--dsw-font-family);
+  --dsw-font-markdown-base-strong: 600 calc(16px * var(--white-font-scale))/1.8 var(--dsw-font-family);
+}
+body.light {
+  --white-glass:#fcfefe;
+  --white-on-glass:#244a73;
+  --white-icon:#39566a;
+  --white-icon-muted:#617987;
+  --white-bubble-fill:linear-gradient(#e2eff3,#e2eff3);
+  --white-bubble-rim:linear-gradient(120deg,#d4e6ec,#cbdee7);
+  --white-bubble-ink:#102942;
+  --dsw-alias-bg-base:#f6fafb;
+  --dsw-specific-sidebar-fill:#eaf3f5;
+  --dsw-alias-label-primary:#07111f;
+  --dsw-alias-label-secondary:#365264;
+  --dsw-alias-label-tertiary:#577281;
+  --dsw-alias-label-caption:#607684;
+  --dsw-alias-markdown-inline-code:#e4eef2;
+  --dsw-alias-markdown-code-block:#eaf3f5;
+  --dsw-alias-markdown-code-block-banner:#e1edf1;
+  --sea-shadow:0 12px 38px #244a7310,0 2px 6px #244a7308;
+  --sea-ink:brightness(0) saturate(100%) invert(24%) sepia(26%) saturate(1319%) hue-rotate(170deg);
+  --sea-mist:radial-gradient(100% 66% at 2% 8%,#78b0be40,transparent 80%),radial-gradient(80% 56% at 100% 35%,#244a731a,transparent),linear-gradient(#eaf3f5,#f8fbfc 86%);
+}
+body.dark {
+  --white-glass:#102234;
+  --white-on-glass:#aed7df;
+  --white-icon:#b0c9d6;
+  --white-icon-muted:#88a4b4;
+  --white-on-accent:#07111f;
+  --white-bubble-fill:linear-gradient(125deg,#17344a,#193450);
+  --white-bubble-rim:linear-gradient(125deg,#78b0be4d,#78b0be21);
+  --white-bubble-ink:#eaf3f5;
+  --dsw-alias-bg-base:#07111f;
+  --dsw-alias-bg-layer-2:#0c1b2b;
+  --dsw-alias-bg-layer-3:#13283b;
+  --dsw-specific-sidebar-fill:#091725;
+  --dsw-specific-input-major:#102234;
+  --dsw-specific-bubble:#102234;
+  --dsw-alias-label-primary:#eaf3f5;
+  --dsw-alias-label-secondary:#b0c7d2;
+  --dsw-alias-label-tertiary:#8ba7b7;
+  --dsw-alias-label-caption:#829baa;
+  --dsw-alias-markdown-code-block:#0a1727;
+  --dsw-alias-markdown-code-block-banner:#102234;
+  --dsw-alias-markdown-inline-code:#152b40;
+  --sea-shadow:0 12px 34px #02091145,inset 0 1px #eaf3f509;
+  --sea-ink:brightness(0) invert(94%) sepia(8%) saturate(480%) hue-rotate(148deg);
+  --sea-mist:radial-gradient(90% 63% at 0 8%,#78b0be42,transparent 80%),radial-gradient(85% 65% at 91% 18%,#244a7377,transparent),linear-gradient(#10283a,#07111f 83%);
+}
+[data-ocean-home] { background:var(--sea-mist) }
+body [style*="--sig-width"] { filter:var(--sea-ink) }
+.ocean-edition {
+  font: 500 10px/1.5 ui-monospace,monospace;
+  letter-spacing:.46em;
+  padding-left:.46em;
+  text-transform:uppercase;
+  color:var(--white-on-glass);
+  margin:-8px 0 14px;
+}
+body [data-ocean-home] [class^="greeting-"] {
+  font: 400 clamp(19px,2vw,24px)/1.6 Georgia,"Songti SC","Noto Serif CJK SC",SimSun,serif;
+  letter-spacing:.08em;
+  padding-left:.08em;
+  color:var(--dsw-alias-label-primary);
+}
+body [data-white-composer] {
+  background:color-mix(in srgb,var(--dsw-specific-input-major) 93%,transparent);
+  border-color:color-mix(in srgb,var(--white-accent) 22%,transparent);
+  box-shadow:var(--sea-shadow);
+  --input-padding-top:17px;
+}
+body [data-white-composer]:focus-within {
+  border-color:var(--white-mid);
+  box-shadow:var(--sea-shadow),0 0 0 3px #78b0be1a;
+}
+body [data-conversation] { letter-spacing:.008em }
+body [data-conversation] :is(pre,code) { letter-spacing:normal }
+@media(max-height:540px) {
+  .ocean-edition { display:none }
+}

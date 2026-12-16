@@ -1,0 +1,19 @@
+#white-splash .bg, #white-splash.light .bg {
+  background:
+    radial-gradient(85% 51% at 2% 37%, #78b0bed9, transparent 78%),
+    radial-gradient(82% 46% at 85% 49%, #244a73, transparent 85%),
+    linear-gradient(173deg, #eaf3f5, #b5ccda 18%, #244a73 43%, #07111f 80%);
+}
+#white-splash .sig { filter: brightness(0) invert(96%) sepia(6%) saturate(298%) hue-rotate(147deg) drop-shadow(0 2px 10px #07111f60) }
+#white-splash .bg::after {
+  content: 'O C E A N';
+  position:absolute;
+  inset: 53% 0 auto;
+  text-align:center;
+  font: 500 11px/1.6 ui-monospace, monospace;
+  letter-spacing:.22em;
+  color:#eaf3f5;
+}
+#white-splash.handoff .bg::after { opacity:0 }
+html[data-splash] [data-ocean-home] .ocean-edition { opacity:0 }
+@media(max-height:540px) { #white-splash .bg::after { display:none } }
