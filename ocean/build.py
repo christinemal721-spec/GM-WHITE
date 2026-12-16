@@ -42,6 +42,33 @@ with TemporaryDirectory(dir=root, prefix="ocean-build-") as work:
     replace("public/sw.js", "PREFIX + 'v1'", "PREFIX + 'v2'")
     replace("src/components/session/Welcome.tsx", "ref={ref} className={styles.container}", 'ref={ref} data-ocean-home="" className={styles.container}')
     replace("src/components/session/Welcome.tsx", '<div className={styles.greeting}>', '<div className="ocean-edition" aria-hidden="true">Ocean</div><div className={styles.greeting}>')
+    # Keep the modal stack, focus and Escape handling for settings and its nested dialogs.
+    for page in ("historySearch/HistorySearchPage", "about/AboutPage"):
+        replace(f"src/components/{page}.tsx", "ref={pageRef}", 'ref={pageRef} data-ocean-page=""')
+    modal = "src/components/base/Modal.tsx"
+    replace(modal, "import clsx", "import { useEdgeSwipeBack } from '../historySearch/useEdgeSwipeBack.js'\nimport clsx")
+    replace(modal, "  motion = 'pop',", "  motion = 'pop',\n  edgeDisabled = false,")
+    replace(modal, "motion?: 'pop' | 'sheet'", "motion?: 'pop' | 'sheet' | 'ocean'\n  edgeDisabled?: boolean")
+    replace(modal, "  useExitGhost(overlayRef)", """  const ocean = motion === 'ocean'
+  useExitGhost(overlayRef)
+  useEdgeSwipeBack(overlayRef, ocean && !edgeDisabled, () => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  }, () => {
+    overlayRef.current?.setAttribute('data-no-exit', '')
+    onCloseRef.current()
+  })""")
+    replace(modal, 'data-motion="fade"', """data-motion={ocean ? undefined : 'fade'}
+      data-ocean-settings={ocean ? '' : undefined}""")
+    replace(modal, "icon={<IconCloseOutline16 />}", """icon={ocean ? (
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <path d="M11 3.5 5.5 9l5.5 5.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              ) : <IconCloseOutline16 />}""")
+    replace(modal, "aria-label={t('close')}", "aria-label={t(ocean ? 'historySearchBack' : 'close')}")
+    settings = "src/components/settings/SettingsDialog.tsx"
+    replace(settings, 'motion="sheet"', 'motion="ocean" edgeDisabled={historyDelete.busy}')
+    replace(settings, "event.touches.length !== 1 ||", "event.touches.length !== 1 || event.touches[0].clientX <= 28 ||")
+    replace("src/components/sider/Sider.tsx", "closeMobileSider()\n            openSettings('general')", "openSettings('general')")
     header = "src/components/session/MobileHeader.tsx"
     replace(header, "{onContext ? (", '<div className="ocean-tools">{onContext ? (')
     replace(header, "</>", "</div></>")

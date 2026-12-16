@@ -3,11 +3,13 @@ body.light, body.dark {
   --white-glow: transparent;
   --white-ripple-glow: transparent;
   --ocean-line: color-mix(in srgb,var(--white-icon) 19%,transparent);
-  --ocean-pane: color-mix(in srgb,var(--white-glass) 38%,transparent);
-  --ocean-depth: inset 0 1px 0 #ffffff80,0 3px 12px #102b4910;
+  --ocean-pane: color-mix(in srgb,var(--white-glass) 23%,transparent);
+  --ocean-depth: inset 0 1px 0 #ffffffa6;
+  --ocean-veil:72%;
 }
 body.dark {
-  --ocean-depth: inset 0 1px 0 #ffffff12,0 4px 14px #01091742;
+  --ocean-depth: inset 0 1px 0 #ffffff14;
+  --ocean-veil:80%;
 }
 body [style*="--sig-width"] img[class^="glow-"] {display:none}
 body .white-glass,
@@ -34,13 +36,13 @@ body [data-conversation] > [data-chat-header] {
   pointer-events:none;
   z-index:-1;
   background:var(--dsw-alias-bg-base);
-  -webkit-backdrop-filter:blur(5px);
-  backdrop-filter:blur(5px);
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
 }
 [data-chat-header]::before {
   inset:0 0 -15px;
-  background:linear-gradient(color-mix(in srgb,var(--dsw-alias-bg-base) 64%,transparent),color-mix(in srgb,var(--dsw-alias-bg-base) 32%,transparent) 65%,transparent);
-  --fade:linear-gradient(#000 54%,#000c 70%,transparent);
+  background:linear-gradient(color-mix(in srgb,var(--dsw-alias-bg-base) 92%,transparent),color-mix(in srgb,var(--dsw-alias-bg-base) var(--ocean-veil),transparent) 60%,transparent);
+  --fade:linear-gradient(#000 62%,#000b 76%,transparent);
   -webkit-mask-image:var(--fade);
   mask-image:var(--fade);
 }
@@ -95,13 +97,13 @@ body [data-ocean-footer] { background:none }
 [data-ocean-footer]::before {
   inset:-24px -16px auto;
   height:56px;
-  background:linear-gradient(transparent,var(--dsw-alias-bg-base) 100%);
+  background:linear-gradient(transparent,var(--dsw-alias-bg-base) 60%);
   --fade:linear-gradient(transparent,#000 20px);
   -webkit-mask-image:var(--fade);
   mask-image:var(--fade);
 }
 body [data-ocean-footer] [data-white-composer] {
-  background:color-mix(in srgb,var(--dsw-specific-input-major) 66%,transparent);
+  background:color-mix(in srgb,var(--dsw-specific-input-major) 94%,transparent);
   box-shadow:var(--ocean-depth);
 }
 @media(max-width:767px) {
@@ -159,4 +161,72 @@ body [data-ocean-footer] { width:calc(var(--message-list-max-width) - 48px) }
   body [data-ocean-home] > [class^="welcome-"] { padding-inline:12px }
   body [data-ocean-footer] { width:calc(100% - 24px) }
   [data-ocean-footer]::before,[data-ocean-footer]::after { inset-inline:-12px }
+}
+
+/* The three sidebar destinations share one horizontal motion. */
+body [data-ocean-page] {
+  clip-path:none;
+  opacity:1;
+  transform:translateX(100%);
+  transition:transform 210ms var(--white-ease-in),visibility 0s linear 210ms;
+}
+body [data-ocean-page][aria-hidden="false"] {
+  transform:none;
+  transition:transform 300ms var(--white-ease-out),visibility 0s;
+}
+body [data-ocean-page] > :first-child {
+  transform:none;
+  opacity:1;
+  transition:none;
+}
+body [data-ocean-page][aria-hidden="true"] { pointer-events:none }
+@keyframes ocean-enter { from { transform:translateX(100%) } }
+@keyframes ocean-leave { to { transform:translateX(100%) } }
+body [data-ocean-settings] {
+  background:var(--dsw-alias-bg-base);
+  backdrop-filter:none;
+  animation:ocean-enter 300ms var(--white-ease-out);
+}
+body [data-ocean-settings][data-exiting] {
+  animation:ocean-leave 210ms var(--white-ease-in) forwards;
+}
+body [data-ocean-settings] > [role="dialog"] {
+  align-self:center;
+  width:100%;
+  max-width:820px;
+  height:100%;
+  max-height:none;
+  border-radius:0;
+  background:transparent;
+  padding-top:calc(10px + env(safe-area-inset-top));
+  padding-bottom:max(12px,env(safe-area-inset-bottom));
+  box-shadow:none;
+}
+body [data-ocean-settings] [data-sheet-head] {
+  justify-content:flex-start;
+  gap:8px;
+  min-height:44px;
+}
+body [data-ocean-settings] [data-sheet-head] > button {
+  order:-1;
+  width:40px;
+  height:40px;
+  margin:0 0 0 -8px;
+}
+body [data-ocean-settings] [data-sheet-head] > button svg {
+  width:18px;
+  height:18px;
+}
+body [data-ocean-settings] [data-sheet-head] > [id] {
+  font-size:17px;
+  font-weight:600;
+  letter-spacing:.04em;
+}
+@media(prefers-reduced-motion:reduce) {
+  body [data-ocean-page],body [data-ocean-page][aria-hidden="false"] {
+    transition:none;
+    transform:none;
+  }
+  body [data-ocean-settings],body [data-ocean-settings][data-exiting] { animation:none }
+  body [data-ocean-settings][data-exiting] { visibility:hidden }
 }
