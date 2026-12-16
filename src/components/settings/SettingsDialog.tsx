@@ -1,11 +1,8 @@
 import clsx from 'clsx'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  IconDarkOutline16,
   IconDataOutline16,
   IconDownloadOutline16,
-  IconFollowsystemOutline16,
-  IconLightOutline16,
   IconSettingsOutline16,
   IconUploadOutline14,
 } from '../base/icons.js'
@@ -285,7 +282,22 @@ const LocationSetting = () => {
 
   return (
     <SettingCell
-      label={t('settingsLocation')}
+      label={
+        <span className="wm-location-label">
+          {t('settingsLocation')}
+          {location && (
+            <button
+              type="button"
+              onClick={() => {
+                setLocation(null)
+                showToast(t('locationCleared'))
+              }}
+            >
+              {t('clearLocation')}
+            </button>
+          )}
+        </span>
+      }
       status={null}
       className={styles.locationCell}
       action={
@@ -610,54 +622,27 @@ const ImportConfirm = ({
   )
 }
 
-const themeOptions: { value: ThemePreference; label: TranslationKey; icon: ReactNode }[] = [
-  {
-    value: 'light',
-    label: 'avatarMenuSettingsDialogThemeSelectLightOption',
-    icon: <IconLightOutline16 />,
-  },
-  {
-    value: 'dark',
-    label: 'avatarMenuSettingsDialogThemeSelectDarkOption',
-    icon: <IconDarkOutline16 />,
-  },
-  {
-    value: 'system',
-    label: 'avatarMenuSettingsDialogThemeSelectSystemOption',
-    icon: <IconFollowsystemOutline16 />,
-  },
-]
-
-/**
- * 主题项：标题下方浅色 / 深色 / 跟随系统三个选块。
- * 与下方语言选项连续排列。
- */
 const ThemeSetting = () => {
   const t = useTranslate()
-  const themePreference = useSettings((state) => state.themePreference)
+  const value = useSettings((state) => state.themePreference)
   const label = t('avatarMenuSettingsDialogThemeItemLabel')
   return (
-    <div className={styles.theme}>
-      {label}
-      <div role="radiogroup" aria-label={label} className={styles.themeOptions}>
-        {themeOptions.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={themePreference === option.value}
-            className={clsx(
-              styles.themeOption,
-              themePreference === option.value && styles.themeOptionSelected
-            )}
-            onClick={() => setThemePreference(option.value)}
-          >
-            {option.icon}
-            {t(option.label)}
-          </button>
-        ))}
-      </div>
-    </div>
+    <SettingCell
+      label={label}
+      status={null}
+      action={
+        <Select<ThemePreference>
+          ariaLabel={label}
+          value={value}
+          onChange={setThemePreference}
+          options={[
+            { value: 'light', label: t('avatarMenuSettingsDialogThemeSelectLightOption') },
+            { value: 'dark', label: t('avatarMenuSettingsDialogThemeSelectDarkOption') },
+            { value: 'system', label: t('avatarMenuSettingsDialogThemeSelectSystemOption') },
+          ]}
+        />
+      }
+    />
   )
 }
 
@@ -878,7 +863,7 @@ const SettingCell = ({
   action,
   className,
 }: {
-  label: string
+  label: ReactNode
   description?: string
   /** 描述下方再小一档的补充说明 */
   note?: string

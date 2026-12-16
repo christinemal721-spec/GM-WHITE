@@ -146,52 +146,6 @@
   max-width: min(285px, 100%);
 }
 
-.theme {
-  flex-shrink: 0;
-  margin-top: 10px;
-}
-
-.themeOptions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin: 8px 0 10px;
-}
-
-.themeOption {
-  display: inline-flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  box-sizing: border-box;
-  min-width: 128px;
-  height: 82px;
-  padding: 21px 32px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 12px;
-  background-color: transparent;
-  color: var(--dsw-alias-label-primary);
-  font: inherit;
-  font-size: 14px;
-  line-height: 22px;
-  text-align: center;
-  white-space: nowrap;
-  cursor: pointer;
-  user-select: none;
-  outline: none;
-  transition: background-color var(--ds-transition-duration) var(--ds-ease-in-out);
-
-  &:hover,
-  &.themeOptionSelected {
-    background-color: var(--dsw-specific-selector);
-  }
-
-  &:focus-visible {
-    box-shadow: 0 0 0 2px var(--dsw-alias-button-primary-fill);
-  }
-}
-
 .description {
   font-size: 12px;
   line-height: 18px;
@@ -736,4 +690,177 @@
     padding-bottom: calc(22px + env(safe-area-inset-bottom));
     border-radius: 24px 24px 0 0;
   }
+}
+
+/* 同一层级的输入、下拉与操作共用尺寸。 */
+.dialog,
+.modelPickerDialog {
+  --option-width: clamp(132px, 38vw, 156px);
+  --field-height: 44px;
+  --field-radius: 13px;
+  --field-fill: color-mix(in srgb, var(--dsw-alias-label-primary) 5%, var(--dsw-alias-bg-layer-2));
+}
+.dialog .label {
+  font-weight: 500;
+  font-size: 15px;
+}
+.dialog .text {
+  padding-right: 10px;
+}
+.dialog .cell {
+  padding-block: 14px;
+}
+.dialog
+  :is(
+    button[aria-haspopup='listbox'],
+    .apiKeyInput,
+    .apiKeySaved,
+    .currentModel,
+    .cellButton,
+    .modelRow button,
+    .apiKeyActions button
+  ),
+.modelPickerDialog .pickerSearch,
+.modelPickerDialog > div:last-child > button {
+  box-sizing: border-box;
+  height: var(--field-height);
+  min-height: var(--field-height);
+  border-radius: var(--field-radius);
+  font-size: 14px;
+  line-height: 20px;
+}
+.dialog :is(button[aria-haspopup='listbox'], .apiKeyInput, .apiKeySaved, .currentModel),
+.modelPickerDialog .pickerSearch {
+  background: var(--field-fill);
+  border: 1px solid transparent;
+  padding-left: 13px;
+}
+.dialog :is(button[aria-haspopup='listbox'][aria-expanded='true'], .apiKeyInput:focus-within),
+.modelPickerDialog .pickerSearch:focus-within {
+  border-color: var(--white-mid);
+  box-shadow: 0 0 0 3px var(--white-icon-glow);
+}
+.dialog .row:not(.locationCell) > button[aria-haspopup='listbox'] {
+  width: var(--option-width);
+  text-align: left;
+}
+.dialog .cellButton,
+.dialog .modelRow button {
+  min-width: 96px;
+  padding-inline: 14px;
+}
+.dialog .apiKeyActions button {
+  flex: 1 !important;
+}
+.dialog .apiKeyActions {
+  margin-top: 4px;
+}
+.dialog .apiKeySaved {
+  padding-right: 6px;
+}
+.dialog .locationCell .text {
+  flex-basis: 100%;
+  padding: 0;
+}
+.dialog .locationSelectors {
+  width: 100%;
+  gap: 10px;
+}
+.dialog .locationSelectors > button {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: none;
+}
+.dialog .locationSelectors button {
+  padding-right: 32px;
+}
+.dialog .apiKeyInput input {
+  font-size: 14px;
+}
+.dialog .content {
+  padding-top: 4px;
+}
+.dialog .description {
+  line-height: 19px;
+}
+.dialog .navItem {
+  height: 44px;
+  border-radius: 13px;
+}
+:global(.wm-location-label) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+:global(.wm-location-label) button {
+  background: none;
+  color: var(--white-icon-active);
+  border: none;
+  font: inherit;
+  font-size: 14px;
+  padding: 6px 2px;
+  cursor: pointer;
+}
+@media (max-width: 767px) {
+  .dialog .apiKeyInput input {
+    font-size: 16px;
+  }
+  .dialog .cellButton {
+    min-width: 88px;
+    padding-inline: 10px;
+  }
+  .dialog {
+    padding-inline: 16px;
+  }
+  .dialog .content {
+    margin-right: -16px;
+    padding-right: 16px;
+  }
+}
+
+@media (max-width: 439px) {
+  .dialog .row:has(> button + button) {
+    flex-wrap: wrap;
+  }
+  .dialog .row:has(> button + button) .text {
+    flex-basis: 100%;
+  }
+  .dialog .row:has(> button + button) > button {
+    flex: 1;
+  }
+}
+
+.dialog .row:not(.locationCell):not(:has(> button + button)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--option-width);
+  gap: 6px 12px;
+  align-items: center;
+}
+.dialog .row:not(.locationCell):not(:has(> button + button)) .text {
+  display: contents;
+}
+.dialog .row:not(.locationCell):not(:has(> button + button)) > button {
+  grid-area: 1/2;
+  width: 100%;
+  max-width: 100%;
+}
+.dialog .row :is(.description, .note, .error) {
+  grid-column: 1/-1;
+  overflow-wrap: anywhere;
+}
+.dialog .row .label {
+  overflow-wrap: anywhere;
+}
+.dialog .modelRow button {
+  width: var(--option-width);
+}
+.dialog .row button[aria-haspopup='listbox'] {
+  padding-right: 32px;
+}
+.dialog .row .cellButton {
+  white-space: normal;
+  line-height: 17px;
+}
+.dialog .locationCell .text {
+  flex-shrink: 0;
 }

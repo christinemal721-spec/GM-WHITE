@@ -6,7 +6,6 @@ import { haptic } from '../../utils/haptic.js'
 import { showToast } from '../base/toastState.js'
 import { ModelPicker } from '../settings/ModelPicker.js'
 import { ModelMark } from '../settings/ModelMark.js'
-import { IconChevronDownOutline14 } from '../base/icons.js'
 
 export const ModelControl = memo(function ModelControl() {
   const t = useTranslate()
@@ -32,12 +31,10 @@ export const ModelControl = memo(function ModelControl() {
           aria-haspopup="dialog"
           aria-expanded={!!anchor}
           aria-label={t('modelSwitch') + ' ' + label}
-          title={model}
+          title={label === model ? model : label + ' · ' + model}
           onClick={(e) => open(e.currentTarget)}
         >
           <ModelMark vendor={groupModels([model])[0].key} />
-          <span key={model}>{label || t('settingsModel')}</span>
-          <IconChevronDownOutline14 />
         </button>
         {anchor && (
           <ModelPicker

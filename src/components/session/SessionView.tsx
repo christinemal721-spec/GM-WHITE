@@ -36,13 +36,13 @@ export const SessionView = ({
   const [contextOpen, setContextOpen] = useState(false)
   const inputRef = useNoPageBounce<HTMLDivElement>(isMobile)
   return (
-    <div className={styles.view}>
+    <div className={styles.view} data-conversation="">
       {isMobile ? (
         <MobileHeader title={title} onContext={() => setContextOpen(true)} />
       ) : (
-        <div className={styles.header}>
+        <div className={styles.header} data-chat-header="">
           <div className={clsx(styles.title, siderCollapsed && styles.withCollapsedSider)}>
-            <span className={styles.titleText}>{title}</span>
+            <span title={title} className={styles.titleText}>{title}</span>
           </div>
           <button
             className={styles.contextButton}

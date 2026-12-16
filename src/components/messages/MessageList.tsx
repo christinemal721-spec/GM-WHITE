@@ -793,6 +793,9 @@ export const MessageList = ({
       writtenTopRef.current = el.scrollTop
     }
 
+    const conversation=el.closest('[data-conversation]')
+    const updateHeader=(top:number)=>conversation?.toggleAttribute('data-scrolled',top>4)
+    updateHeader(el.scrollTop)
     const scheduleIdle = () => {
       clearTimeout(idleTimerRef.current)
       idleTimerRef.current = setTimeout(onScrollIdle, SCROLL_IDLE_MS)
@@ -821,6 +824,7 @@ export const MessageList = ({
     }
     const onScroll = () => {
       const top = el.scrollTop
+      updateHeader(top)
       const distance = el.scrollHeight - top - el.clientHeight
       const written = writtenTopRef.current
       writtenTopRef.current = null

@@ -1,15 +1,6 @@
 import { useSmoothHeight } from '../../utils/smoothHeight.js'
 import clsx from 'clsx'
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useMemo,
-  type CSSProperties,
-} from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   IconGlobeLanguageOutline14,
   IconPaperclipOutline16,
@@ -18,8 +9,6 @@ import {
   IconThinkOutline14,
 } from '../base/icons.js'
 import { resolveApiProtocol, setSearch, setThinking, useSettings } from '../../services/settings.js'
-import { modelTint } from '../settings/ModelMark.js'
-import { groupModels } from '../../services/modelGroups.js'
 import { supportsVision } from '../../services/modelCapabilities.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { sendMessage, stopReply, useChatStore } from '../../services/chat/store.js'
@@ -82,15 +71,6 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const imagesSupported = openAi ? supportsVision(model) : !proModel
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [uploading, showUpload] = useState(false)
-  const tint = useMemo(
-    () =>
-      apiSource === 'deepseek'
-        ? proModel
-          ? '#9787e6'
-          : '#64b9ed'
-        : modelTint(groupModels([model])[0].key),
-    [apiSource, model, proModel]
-  )
   useEffect(() => {
     const file = fileInputRef.current
     const reset = () => showUpload(false)
@@ -226,7 +206,6 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   return (
     <div
       className={clsx(styles.wrapper, sessionId === null ? styles.home : styles.session)}
-      style={{ '--model-tint': tint } as CSSProperties}
       data-white-composer=""
       onPointerDown={notifyComposerEngaged}
       onFocusCapture={notifyComposerEngaged}

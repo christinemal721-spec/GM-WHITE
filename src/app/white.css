@@ -462,3 +462,16 @@ body[data-font-size='xlarge'] {
 }
 @keyframes white-orbit{from{transform:rotate(-180deg)}}
 @keyframes white-mark-in{from{transform:scale(.72);opacity:.35}}
+
+[data-chat-header] {
+  position:relative;
+  z-index:3;
+  height:64px;
+  background:var(--dsw-alias-bg-base);
+  border-bottom:1px solid var(--dsw-alias-border-l1);
+  transition:box-shadow .18s,border-color .18s;
+}
+[data-scrolled]>[data-chat-header] {
+  border-color:var(--dsw-alias-border-l2);
+  box-shadow:0 4px 12px #15223908;
+}

@@ -1472,7 +1472,7 @@ export const onReplyDone = (listener: () => void) => {
 }
 
 /** 流式内容写入 store 的最短间隔；画面上的匀速吐字由 Markdown 组件负责 */
-const STREAM_FLUSH_MS = 90
+const STREAM_FLUSH_MS = 60
 
 const streamReply = async (sessionId: string, initial: AssistantMessage, request: Request) => {
   const controller = new AbortController()

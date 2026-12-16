@@ -380,24 +380,6 @@
   font-size: 14px;
 }
 
-/* 流式输出中新出现的段落、列表、代码块轻轻浮现；已有的块不会重播 */
-.ds-markdown.ds-streaming > * {
-  animation: ds-block-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes ds-block-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ds-markdown.ds-streaming > * {
-    animation: none;
-  }
-}
-
 /* 渲染不了的公式：按源码显示 */
 .ds-markdown pre.ds-markdown-math-raw {
   margin: 12px 0;
