@@ -55,7 +55,8 @@ html[data-ocean-standalone] [data-ocean-frame] [role="alert"] {
 @media (orientation:portrait) and (max-width:767px) {
   html[data-ocean-standalone] [data-ocean-frame]:not([data-keyboard])
     :is([data-ocean-home] > [class^="welcome-"], [data-ocean-footer]) {
-    padding-bottom:max(0px,calc(env(safe-area-inset-bottom,0px) - 16px));
+    /* The disclosure row already separates the controls from the bottom edge. */
+    padding-bottom:0;
   }
 }
 @media (orientation:landscape) {
