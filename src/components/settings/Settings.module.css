@@ -644,6 +644,9 @@
 /* ---------- 开发清单 ---------- */
 .credits {
   width: 400px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .creditList {

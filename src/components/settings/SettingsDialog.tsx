@@ -783,6 +783,7 @@ const CREDITS = [
   { key: 'harness', name: 'DeepSeek Harness', height: 26 },
   { key: 'deepseek', name: 'DeepSeek', height: 32 },
   { key: 'claude', name: 'Claude', height: 30 },
+  { key: 'codex', name: 'Codex', height: 44 },
   { key: 'python', name: 'Python', height: 36 },
 ] as const
 
@@ -822,21 +823,36 @@ const DevCreditsSetting = () => {
                 data-motion="rise"
                 style={{ animationDelay: `${80 + index * 60}ms` }}
               >
-                <img
-                  className={clsx(styles.creditLogo, styles.creditLight)}
-                  src={`icons/credits/${item.key}-light.png`}
-                  alt={item.name}
-                  style={{ height: item.height }}
-                  draggable={false}
-                />
-                <img
-                  className={clsx(styles.creditLogo, styles.creditDark)}
-                  src={`icons/credits/${item.key}-dark.png`}
-                  alt=""
-                  aria-hidden="true"
-                  style={{ height: item.height }}
-                  draggable={false}
-                />
+                {item.key === 'codex' ? (
+                  <span className="wm-codex-credit">
+                    <img
+                      src="icons/credits/codex.png"
+                      alt=""
+                      height={item.height}
+                      width={item.height}
+                      draggable={false}
+                    />
+                    {item.name}
+                  </span>
+                ) : (
+                  <>
+                    <img
+                      className={clsx(styles.creditLogo, styles.creditLight)}
+                      src={`icons/credits/${item.key}-light.png`}
+                      alt={item.name}
+                      style={{ height: item.height }}
+                      draggable={false}
+                    />
+                    <img
+                      className={clsx(styles.creditLogo, styles.creditDark)}
+                      src={`icons/credits/${item.key}-dark.png`}
+                      alt=""
+                      aria-hidden="true"
+                      style={{ height: item.height }}
+                      draggable={false}
+                    />
+                  </>
+                )}
               </li>
             ))}
           </ul>

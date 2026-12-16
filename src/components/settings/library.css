@@ -386,3 +386,17 @@
     transform: scale(1);
   }
 }
+
+.wm-codex-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font:
+    600 26px/1 system-ui,
+    sans-serif;
+  letter-spacing: -1px;
+  color: var(--dsw-alias-label-primary);
+}
+.wm-codex-credit img {
+  border-radius: 12px;
+}
