@@ -10,7 +10,7 @@ html[data-ocean-standalone] body::after {
   height:calc(var(--ocean-safe) * 1.9);
   pointer-events:none;
   z-index:100001;
-  background:linear-gradient(180deg,#638ec41c,#88ade010 40%,transparent);
+  background:none;
 }
 html[data-ocean-standalone] body.dark::after {
   height:calc(var(--ocean-safe) * 1.75);

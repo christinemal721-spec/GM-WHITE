@@ -61,8 +61,8 @@ with TemporaryDirectory(dir=root, prefix="ocean-build-") as work:
     shutil.copytree(root / "ocean/icons", stage / "public/icons", dirs_exist_ok=True)
     for size, old in [(180, "apple-touch-icon"), (192, "icon-192"), (512, "icon-512")]:
         for target in ("public/sw.js", "src/index.html" if size == 180 else "public/manifest.webmanifest"):
-            replace(target, f"icons/{old}.png", f"icons/ocean-{size}.png")
-    replace("src/index.html", "icons/icon-192.png", "icons/ocean-192.png")
+            replace(target, f"icons/{old}.png", f"icons/ocean-{size}.png?v=ice")
+    replace("src/index.html", "icons/icon-192.png", "icons/ocean-192.png?v=ice")
     replace("public/sw.js", "PREFIX + 'v1'", "PREFIX + 'v2'")
     replace("src/components/session/Welcome.tsx", "ref={ref} className={styles.container}", 'ref={ref} data-ocean-home="" className={styles.container}')
     replace("src/components/session/Welcome.tsx", '<div className={styles.greeting}>', '<div className="ocean-edition" aria-hidden="true">Ocean</div><div className={styles.greeting}>')

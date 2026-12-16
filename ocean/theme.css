@@ -44,7 +44,7 @@ body.light {
   --dsw-alias-markdown-code-block-banner:#e0eaf9;
   --sea-shadow:0 12px 38px #244a7310,0 2px 6px #244a7308;
   --sea-ink:brightness(0) saturate(100%) invert(24%) sepia(26%) saturate(1319%) hue-rotate(170deg);
-  --sea-mist:radial-gradient(100% 66% at 2% 8%,#80add340,transparent 80%),radial-gradient(80% 56% at 100% 35%,#244a731a,transparent),linear-gradient(#ebf2fc,#f8faff 86%);
+  --sea-mist:radial-gradient(100% 66% at 2% 8%,#80add31a,transparent 80%),radial-gradient(80% 56% at 100% 35%,#244a730a,transparent),linear-gradient(#f5f9ff,#f8faff 86%);
 }
 body.dark {
   --dsw-specific-selector:#172c45;
