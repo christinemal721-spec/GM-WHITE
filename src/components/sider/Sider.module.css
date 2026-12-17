@@ -5,7 +5,7 @@
   box-sizing: border-box;
   width: 261px;
   height: 100%;
-  padding: 6px 12px 0;
+  padding: clamp(10px, 2dvh, 22px) 12px 0;
   border-right: 1px solid var(--dsw-alias-border-l1);
   background-color: var(--dsw-specific-sidebar-fill);
 }
@@ -206,12 +206,12 @@
 .mobile {
   width: 300px;
   max-width: calc(100vw - 48px);
-  padding-top: 10px;
+  padding-top: clamp(14px, 4dvh, 38px);
 
-  /* 移动端导航的节奏：标识 → 20 → 新对话 → 16 → 搜索 → 28 → 列表 */
+  /* 移动端导航的节奏：标识与搜索栏之间的间距随屏幕高度调整 */
   .top {
     height: 56px;
-    margin-bottom: 20px;
+    margin-bottom: clamp(8px, 1.6dvh, 16px);
     padding: 8px 0 8px 4px;
   }
 

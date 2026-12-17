@@ -67,7 +67,7 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
     <div className={clsx(styles.sider, mobile && styles.mobile)}>
       <div className={styles.top}>
         <h1 className={styles.appName}>
-          <Signature width={96} motion="still" glow={false} alt={t('appName')} />
+          <Signature tinted width={96} motion="still" glow={false} alt={t('appName')} />
         </h1>
         <IconButton
           size="m"

@@ -953,13 +953,13 @@ html[data-home-screen] .system-edge {
   background-color:var(--dsw-alias-bg-base);
 }
 
-body [data-ocean-home] [style*="--sig-width"] { filter:none }
+body [style*="--sig-width"]:has(.signature-tint) { filter:none }
 .signature-tint {
   display:block;
   width:100%;
   height:100%;
   -webkit-mask: center / contain no-repeat;
   mask: center / contain no-repeat;
-  background:linear-gradient(115deg,#1d436b,#497ba9);
+  background:linear-gradient(110deg,#102e57 8%,#245d9b 48%,#659fe3 94%);
 }
-body.dark .signature-tint { background:linear-gradient(115deg,#f7fbff,#c6def6) }
+body.dark .signature-tint { background:linear-gradient(110deg,#ffffff 8%,#c7e5ff 48%,#78b7fa 94%) }
