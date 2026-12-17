@@ -189,7 +189,7 @@ export const IconThinkOutline14 = () => (
   </svg>
 )
 
-export const IconThinkOutline16 = () => (
+export const IconThinkOutline16 = ({ active = false }: { active?: boolean }) => (
   <svg data-orbit=""
     width={16}
     height={16}
@@ -205,6 +205,13 @@ export const IconThinkOutline16 = () => (
     <ellipse cx="8" cy="8" rx="6.4" ry="2.6" transform="rotate(45 8 8)" />
     <ellipse cx="8" cy="8" rx="6.4" ry="2.6" transform="rotate(-45 8 8)" />
     <circle cx="8" cy="8" r="0.7" fill="currentColor" />
+    {active && (
+      <path
+        pathLength={100}
+        d="M11.4066 8 A6.4 2.6 45 0 1 4.5934 8 A6.4 2.6 45 0 1 11.4066 8
+           A6.4 2.6 -45 0 1 4.5934 8 A6.4 2.6 -45 0 1 11.4066 8 Z"
+      />
+    )}
   </svg>
 )
 
