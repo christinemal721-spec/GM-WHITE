@@ -910,7 +910,7 @@ body [data-ocean-search] .ocean-dock {
   position:relative;
   left:calc(var(--from-left,56px) - 56px - max(0px,50vw - 360px));
   width:calc(100vw - var(--from-left,56px) - var(--from-right,14px));
-  transform:translateY(calc(var(--from-top,10px) - 10px - env(safe-area-inset-top)));
+  transform:translateY(calc(var(--from-top,10px) - 10px - var(--search-safe,env(safe-area-inset-top,0px))));
   transition:left 200ms var(--white-ease-in),width 200ms var(--white-ease-in),transform 200ms var(--white-ease-in);
 }
 body [data-ocean-search][aria-hidden="false"] .ocean-dock {
@@ -937,10 +937,17 @@ body [data-ocean-search][data-instant] {transition:none}
 
 /* Give installed WebKit a solid top edge to sample, independent of scroll
    content and the full-height fixed frame. This strip takes no layout space. */
+html[data-home-screen] {
+  --system-edge-height:max(12px,env(safe-area-inset-top,0px));
+}
+html[data-home-screen] [data-ocean-search] {
+  --search-safe:var(--system-edge-height);
+  top:var(--search-offset,0px);
+}
 html[data-home-screen] .system-edge {
   position:fixed;
   inset:0 0 auto;
-  height:max(12px,env(safe-area-inset-top,0px));
+  height:var(--system-edge-height);
   z-index:100001;
   pointer-events:none;
   background-color:var(--dsw-alias-bg-base);

@@ -21,8 +21,20 @@ export const useHistorySearch = create<HistorySearchState>(() => ({
 let inputEl: HTMLInputElement | null = null
 let pageEl: HTMLElement | null = null
 
+// The keyboard can pan the visual viewport independently of this fixed page.
+const alignSearch = () => {
+  pageEl?.style.setProperty('--search-offset', Math.max(0, window.visualViewport?.offsetTop ?? 0) + 'px')
+}
+
 export const registerSearchPage = (page: HTMLElement | null, input: HTMLInputElement | null) => {
+  window.visualViewport?.removeEventListener('resize', alignSearch)
+  window.visualViewport?.removeEventListener('scroll', alignSearch)
+  if (page) {
+    window.visualViewport?.addEventListener('resize', alignSearch)
+    window.visualViewport?.addEventListener('scroll', alignSearch)
+  }
   pageEl = page
+  alignSearch()
   inputEl = input
 }
 

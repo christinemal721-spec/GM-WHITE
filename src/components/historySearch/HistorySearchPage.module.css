@@ -45,7 +45,7 @@
   width: 100%;
   max-width: 720px;
   height: 100%;
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--search-safe, env(safe-area-inset-top, 0px));
   opacity: 0;
   transform: translateY(14px);
   transition:
