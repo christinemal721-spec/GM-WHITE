@@ -71,50 +71,22 @@
           transform 560ms cubic-bezier(0.65, 0, 0.35, 1),
           opacity 300ms ease;
       }
-      #white-splash img {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        -webkit-user-drag: none;
-      }
       #white-splash .ink {
-        animation: white-splash-write 760ms cubic-bezier(0.45, 0, 0.25, 1) 80ms both;
+        width:100%;
+        height:100%;
+        animation: settle-ink 240ms ease-out 960ms both;
       }
-      #white-splash .glow {
-        opacity: 0;
-        filter: blur(11px);
-        animation: white-splash-glow 800ms ease 80ms both;
+      #white-splash .ink path {
+        stroke-dasharray: 1;
+        animation: sign 680ms cubic-bezier(.23,.35,.59,.88) 40ms both;
       }
-      @keyframes white-splash-write {
-        from {
-          clip-path: inset(0 100% 0 0);
-        }
-        to {
-          clip-path: inset(0);
-        }
+      #white-splash .ink path + path {
+        animation: sign 240ms cubic-bezier(.38,.1,.44,1) 740ms both;
       }
-      /* 光晕随书写慢慢浮现，直接停在与欢迎页签名相同的亮度，不再闪一下 */
-      @keyframes white-splash-glow {
-        0%,
-        35% {
-          opacity: 0;
-        }
-        100% {
-          opacity: 0.25;
-        }
-      }
-      #white-splash.light .glow {
-        animation-name: white-splash-glow-light;
-      }
-      @keyframes white-splash-glow-light {
-        0%,
-        35% {
-          opacity: 0;
-        }
-        100% {
-          opacity: 0.18;
-        }
+      @keyframes sign { from { stroke-dashoffset:1 } to { stroke-dashoffset:0 } }
+      @keyframes settle-ink {
+        0%,100% { transform:scale(1) }
+        42% { transform:scale(1.018) }
       }
       /* 开屏期间先把欢迎页的签名藏起来，等开屏的签名飞过去接上 */
       html[data-splash] [data-splash-target] {
@@ -122,7 +94,7 @@
       }
       @media (prefers-reduced-motion: reduce) {
         #white-splash .ink,
-        #white-splash .glow {
+        #white-splash .ink path, #white-splash .ink path + path {
           animation: none;
         }
         #white-splash .sig,
@@ -137,27 +109,21 @@
     radial-gradient(82% 46% at 85% 49%, #244a73, transparent 85%),
     linear-gradient(173deg, #edf4ff, #b7cde7 18%, #244a73 43%, #07111f 80%);
 }
-#white-splash .sig { filter: brightness(0) invert(96%) sepia(6%) saturate(298%) hue-rotate(147deg) drop-shadow(0 1px 3px #07111f40) }
-#white-splash .glow { display:none }
-#white-splash .bg::after {
-  content: 'O C E A N';
-  position:absolute;
-  inset: 53% 0 auto;
-  text-align:center;
-  font: 500 11px/1.6 ui-monospace, monospace;
-  letter-spacing:.22em;
-  color:#edf4ff;
-}
-#white-splash.handoff .bg::after { opacity:0 }
-html[data-splash] [data-ocean-home] .ocean-edition { opacity:0 }
-@media(max-height:540px) { #white-splash .bg::after { display:none } }
+#white-splash .sig { filter: brightness(0) invert(96%) sepia(6%) saturate(298%) hue-rotate(147deg) }
 </style></head>
   <body>
     <div id="white-splash" aria-hidden="true">
       <div class="bg"></div>
       <div class="sig">
-        <img class="glow" src="icons/signature.png" alt="" />
-        <img class="ink" src="icons/signature.png" alt="" />
+        <svg class="ink" viewBox="0 0 900 354">
+          <mask id="signature-trace" maskUnits="userSpaceOnUse" x="0" y="0" width="900" height="354">
+            <g stroke="white" stroke-width="52" stroke-linecap="round" fill="none">
+              <path pathLength="1" d="M362 44 C306 12 113 114 55 218 S85 352 242 245 C318 192 305 165 266 190 C210 227 218 292 277 274 Q333 256 384 203 C338 225 302 286 361 275 Q410 264 483 195"/>
+              <path pathLength="1" d="M558 29 C625 23 616 85 526 155 Q656 80 868 61"/>
+            </g>
+          </mask>
+          <image href="icons/signature.png" width="900" height="354" mask="url(#signature-trace)"/>
+        </svg>
       </div>
     </div>
     <script>
@@ -175,7 +141,7 @@ html[data-splash] [data-ocean-home] .ocean-edition { opacity:0 }
         var sig = splash.querySelector('.sig')
         var handed = false
         var start = Date.now()
-        var WRITE_DONE = reduced ? 50 : 880
+        var WRITE_DONE = reduced ? 50 : 1200
         var end = function () {
           root.removeAttribute('data-splash')
           splash.remove()
@@ -210,9 +176,7 @@ html[data-splash] [data-ocean-home] .ocean-edition { opacity:0 }
         // 点一下：跳过剩余书写，直接接力
         splash.addEventListener('pointerdown', function () {
           sig.querySelector('.ink').style.animation = 'none'
-          var glow = sig.querySelector('.glow')
-          glow.style.animation = 'none'
-          glow.style.opacity = '0.25'
+          sig.querySelectorAll('path').forEach(function (path) { path.style.animation = 'none' })
           handoff()
         })
       })()
