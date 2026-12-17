@@ -24,7 +24,6 @@
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
         document.documentElement.style.backgroundColor = color
         document.querySelector('meta[name="theme-color"]').content = color
-        document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = dark ? 'black' : 'default'
       })()
     </script>
     <meta name="apple-mobile-web-app-title" content="WHITE" />
@@ -218,6 +217,7 @@ html[data-splash] [data-ocean-home] .ocean-edition { opacity:0 }
         })
       })()
     </script>
+    <div class="system-edge" aria-hidden="true"></div>
     <div id="root"></div>
   </body>
 </html>

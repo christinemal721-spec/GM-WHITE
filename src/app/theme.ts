@@ -26,8 +26,6 @@ const syncPageBackground = () => {
   const dark = document.body.classList.contains('dark')
   const backgroundColor = getComputedStyle(document.body).getPropertyValue('--dsw-alias-bg-base').trim()
     || (dark ? '#07111f' : '#f6f9fe')
-  document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
-    ?.setAttribute('content', dark ? 'black' : 'default')
   document.documentElement.style.backgroundColor = backgroundColor
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', backgroundColor)
 }

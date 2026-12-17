@@ -654,15 +654,6 @@ body [data-conversation] > [data-chat-header] {
 body [data-chat-header] > button { border-radius:999px }
 [data-chat-header] > [class^="title-"] { pointer-events:none }
 .ocean-tools { display:flex; align-items:center; position:relative }
-.ocean-tools::after {
-  content:"";
-  position:absolute;
-  left:50%;
-  height:16px;
-  width:1px;
-  background:var(--ocean-line);
-  pointer-events:none;
-}
 body .ocean-tools > button,
 body [data-chat-header] > button:first-child {
   width:44px;
@@ -942,4 +933,15 @@ body [data-ocean-search][data-instant] {transition:none}
 @media(prefers-reduced-motion:reduce) {
   body [data-ocean-search],body [data-ocean-search] .ocean-dock,
   body [data-ocean-search][aria-hidden="false"] {transition:none}
+}
+
+/* Give installed WebKit a solid top edge to sample, independent of scroll
+   content and the full-height fixed frame. This strip takes no layout space. */
+html[data-home-screen] .system-edge {
+  position:fixed;
+  inset:0 0 auto;
+  height:max(12px,env(safe-area-inset-top,0px));
+  z-index:100001;
+  pointer-events:none;
+  background-color:var(--dsw-alias-bg-base);
 }
