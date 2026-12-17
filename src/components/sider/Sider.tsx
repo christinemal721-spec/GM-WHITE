@@ -12,7 +12,7 @@ import { overdueDays, snoozeBackupReminder, useBackupReminder } from '../../serv
 import { ExportSessionModal } from './ExportSessionModal.js'
 import { setSiderCollapsed } from '../../services/settings.js'
 import { groupSessions } from '../../services/chat/sessionGroups.js'
-import { removeSession, useChatStore } from '../../services/chat/store.js'
+import { reconcile, removeSession, useChatStore } from '../../services/chat/store.js'
 import { openHistorySearch } from '../historySearch/historySearchState.js'
 import type { SessionSummary } from '../../services/chat/types.js'
 import { Button } from '../base/Button.js'
@@ -202,6 +202,9 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
 /** 移动端抽屉：浮在页面上方，点空白区域关闭。 */
 export const MobileSider = () => {
   const open = useMobileSider((state) => state.open)
+  useEffect(() => {
+    if (open) {void reconcile()}
+  }, [open])
   const drawerRef = useRef<HTMLDivElement>(null)
   const maskRef = useRef<HTMLDivElement>(null)
 

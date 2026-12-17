@@ -1,3 +1,4 @@
+import { backupsPaused, checkStorage } from '../storageHealth.js'
 import { create } from 'zustand'
 import { getAbortReason, throwIfAborted } from '../../utils/abort.js'
 import { createId } from '../../utils/id.js'
@@ -32,6 +33,8 @@ import {
   clearAllDrafts,
   clearDraft,
   clearSentDraft,
+  flushDrafts,
+  restoreDrafts,
   getDraft,
   prepareDraftMessage,
 } from './drafts.js'
@@ -239,6 +242,7 @@ const sameSummary = (a: SessionSummary, b: SessionSummary) =>
 const sessionAccess = new Map<string, number>()
 const unsavedSessions = new Set<string>()
 /** 保存失败时保留原件，重试成功后才释放。 */
+const pendingDrafts = new Map<string, () => void>()
 const pendingFiles = new Map<string, db.StoredFile[]>()
 const deletingSessions = new Set<string>()
 const deletionTasks = new Set<Promise<boolean>>()
@@ -319,16 +323,22 @@ const persist = (sessionId: string): Promise<void> | undefined => {
     }
     const epoch = historyEpoch
     const files = pendingFiles.get(sessionId)
+    const acknowledge = pendingDrafts.get(sessionId)
     return db
       .saveSession(session, files)
       .then(() => {
         if (epoch !== historyEpoch || !getSession(sessionId)) {
           return
         }
+        if (acknowledge && pendingDrafts.get(sessionId) === acknowledge) {
+          acknowledge()
+          pendingDrafts.delete(sessionId)
+        }
         if (pendingFiles.get(sessionId) === files) {
           pendingFiles.delete(sessionId)
         }
         if (getSession(sessionId) === session) {
+          refreshSequence++
           unsavedSessions.delete(sessionId)
           set((state) => ({
             sessionSaveErrors: Object.fromEntries(
@@ -340,6 +350,7 @@ const persist = (sessionId: string): Promise<void> | undefined => {
       })
       .catch((error: unknown) => {
         db.reportStorageError('save session')(error)
+        void checkStorage()
         if (epoch === historyEpoch && getSession(sessionId)) {
           set((state) => ({
             sessionSaveErrors: { ...state.sessionSaveErrors, [sessionId]: true },
@@ -358,7 +369,19 @@ export const retrySaveSessions = () => {
 
 /** 离开前先合并尚未绘制的增量；隐藏期间浏览器可能暂停动画帧。 */
 export const bindChatPersistence = () => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const schedule = () => {
+    clearTimeout(timer)
+    timer = setTimeout(() => void reconcile(), 120)
+  }
+  const stop = db.watchHistory(id => {
+    refreshSequence++
+    if (id) {remoteChanges.add(id)}
+    else {replaced = true}
+    schedule()
+  })
   const save = () => {
+    flushDrafts()
     if (get().importingHistory) {
       return
     }
@@ -375,11 +398,22 @@ export const bindChatPersistence = () => {
   const onVisibilityChange = () => {
     if (document.visibilityState === 'hidden') {
       save()
+    } else {
+      void checkStorage()
+      schedule()
     }
   }
+  document.addEventListener('freeze', save)
+  window.addEventListener('focus', schedule)
+  window.addEventListener('pageshow', schedule)
   document.addEventListener('visibilitychange', onVisibilityChange)
   window.addEventListener('pagehide', save)
   return () => {
+    clearTimeout(timer)
+    stop()
+    document.removeEventListener('freeze', save)
+    window.removeEventListener('focus', schedule)
+    window.removeEventListener('pageshow', schedule)
     document.removeEventListener('visibilitychange', onVisibilityChange)
     window.removeEventListener('pagehide', save)
   }
@@ -421,6 +455,59 @@ const settleInterrupted = (session: Session): Session => {
   }
 }
 
+export const hasPendingWrites = () => unsavedSessions.size > 0 || get().importingHistory
+
+// Only invalidate clean entries. A refresh must never replace an in-flight
+// response or throw away the last local copy after a failed write.
+let refreshSequence = 0
+let recheck: ReturnType<typeof setTimeout> | undefined
+const scheduleRecheck = () => {
+  clearTimeout(recheck)
+  recheck = setTimeout(() => void reconcile(), 350)
+}
+const remoteChanges = new Set<string>()
+let replaced = false
+export const reconcile = async () => {
+  if (!get().ready || get().importingHistory) {return}
+  const epoch = historyEpoch
+  const sequence = ++refreshSequence
+  try {
+    const rows = await db.inspectHistory()
+    if (epoch !== historyEpoch || get().importingHistory) {return}
+    if (sequence !== refreshSequence) {
+      if (remoteChanges.size || replaced) {scheduleRecheck()}
+      return
+    }
+    const state = get()
+    // Preserve any still-loaded text if the browser lost the entire database.
+    if (!rows.length && state.sessions.length && backupsPaused()) {return}
+    const byId = new Map(rows.map(row => [row.id, row]))
+    const invalid = new Set<string>()
+    for (const local of state.sessions) {
+      const id = local.id
+      if (unsavedSessions.has(id) || deletingSessions.has(id) || getStreamController(id) || state.compacting[id]) {
+        byId.set(id, local)
+        continue
+      }
+      const remote = byId.get(id)
+      if (replaced || remoteChanges.has(id) || !remote || !sameSummary(local, remote)) {
+        sessionLoads.delete(id)
+        invalid.add(id)
+      }
+    }
+    const cache = invalid.size
+      ? Object.fromEntries(Object.entries(state.sessionCache).filter(([id]) => !invalid.has(id)))
+      : state.sessionCache
+    remoteChanges.clear()
+    replaced = false
+    const activeId = state.activeId && byId.has(state.activeId) ? state.activeId : null
+    set({ sessions: sortSessions([...byId.values()]), sessionCache: cache, activeId })
+    if (activeId && !cache[activeId]) {await ensureSessionLoaded(activeId)}
+  } catch (error) {
+    db.reportStorageError('refresh history')(error)
+  }
+}
+
 export const initChat = (): Promise<void> => {
   if (get().ready) {
     return Promise.resolve()
@@ -432,8 +519,9 @@ export const initChat = (): Promise<void> => {
   set({ initError: false })
   initTask = (async () => {
     try {
-      const summaries = await db.loadSessionSummaries()
+      const summaries = await db.inspectHistory()
       if (epoch === historyEpoch) {
+        restoreDrafts(summaries.map(row => row.id))
         set({ ready: true, sessions: sortSessions(summaries) })
       }
     } catch (error) {
@@ -481,9 +569,7 @@ const ensureSessionLoaded = (id: string): Promise<void> => {
       const session = sameSummary(settled, summary) ? settled : { ...settled, ...summary }
       touchSession(id)
       set((state) => ({ sessionCache: { ...state.sessionCache, [id]: session } }))
-      if (session !== stored) {
-        persist(id)
-      }
+      // Opening another tab's live response must not write a stopped copy back.
       trimSessionCache()
     } catch (error) {
       if (epoch === historyEpoch && sessionLoads.get(id) === load) {
@@ -522,7 +608,10 @@ const waitForIdle = (sessionId?: string) =>
  * 替换历史对话：先写入暂存，成功后原子替换旧记录；写入为空即删除全部会话与附件。
  * 期间停止生成并禁止修改会话；失败时清除暂存，保留原有记录。
  */
-export const replaceHistory = async (write: () => Promise<void>): Promise<number> => {
+export const replaceHistory = async (
+  write: () => Promise<void>,
+  options: { allowEmpty?: boolean; snapshot?: db.StoredBackup } = {}
+): Promise<number> => {
   if (get().importingHistory) {
     throw new Error('History replacement is already in progress')
   }
@@ -533,6 +622,7 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
     }
     // 已开始的单条删除先同步到内存，避免本次替换失败后列表残留已被删除的记录。
     await Promise.all(deletionTasks)
+    const expected = new Set(get().sessions.map(row => row.id))
     historyEpoch += 1
     initTask = undefined
     sessionLoads.clear()
@@ -541,7 +631,7 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
     let summaries: SessionSummary[]
     try {
       await write()
-      summaries = await db.commitStaging()
+      summaries = await db.commitStaging(expected, options)
     } catch (error) {
       await db.clearStaging().catch(db.reportStorageError('clear unfinished history replacement'))
       throw error
@@ -549,6 +639,7 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
     sessionAccess.clear()
     unsavedSessions.clear()
     pendingFiles.clear()
+    pendingDrafts.clear()
     clearAllDrafts()
     set({
       ready: true,
@@ -784,6 +875,7 @@ const removeSessionData = async (id: string): Promise<boolean> => {
       return false
     }
     await db.deleteSession(id)
+    refreshSequence++
     if (epoch !== historyEpoch) {
       return true
     }
@@ -791,6 +883,7 @@ const removeSessionData = async (id: string): Promise<boolean> => {
     sessionAccess.delete(id)
     unsavedSessions.delete(id)
     pendingFiles.delete(id)
+    pendingDrafts.delete(id)
     clearDraft(id)
     setUnread(id, false)
     set((state) => ({
@@ -869,7 +962,7 @@ export const sendMessage = (
   targetSessionId: string | null,
   edit?: { id: string; draftKey: string; files: FileAttachment[] } | null
 ) => {
-  if (edit && !targetSessionId) return false
+  if (edit && !targetSessionId) {return false}
   const key = edit?.draftKey ?? targetSessionId
   if (get().importingHistory || !get().ready) {
     return false
@@ -910,7 +1003,7 @@ export const sendMessage = (
   }
   const path = getVisibleMessages(current)
   const index = edit ? path.findIndex(m => m.id === edit.id && m.role === 'user') : path.length
-  if (index < 0) return false
+  if (index < 0) {return false}
   // An edit appends a sibling, keeping the original question and its descendants.
   const history = path.slice(0, index)
   const question: UserMessage = {
@@ -940,8 +1033,8 @@ export const sendMessage = (
       ...files.map(({ id, blob }) => ({ id, blob })),
     ])
   }
+  pendingDrafts.set(sessionId, clearSentDraft(key))
   persist(sessionId)
-  clearSentDraft(key)
   void streamReply(sessionId, reply, { history, question })
   return true
 }
@@ -1457,6 +1550,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
   }
   set((state) => ({ streaming: { ...state.streaming, [sessionId]: controller } }))
   let reply = initial
+  let lastCheckpoint = performance.now()
   /** 流式增量每隔一小段时间才写进 store：逐帧写会让整个对话列表每秒重算几十次，长对话里明显卡 */
   let flushTimer: ReturnType<typeof setTimeout> | undefined
   const flush = () => {
@@ -1592,7 +1686,13 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             titleRequests.delete(controller)
           }
           reply = applyEvent(reply, event, Date.now(), blockIndexes)
-          if (document.visibilityState === 'hidden') {
+          // Store one checkpoint per active reply at most every five seconds.
+          // Only changed sessions are written, never the full conversation list.
+          if (performance.now() - lastCheckpoint >= 5000 && !get().importingHistory) {
+            lastCheckpoint = performance.now()
+            flush()
+            persist(sessionId)
+          } else if (document.visibilityState === 'hidden') {
             flush()
           } else {
             flushTimer ??= setTimeout(flush, STREAM_FLUSH_MS)
