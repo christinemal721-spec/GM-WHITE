@@ -23,7 +23,8 @@
         --haze:#bab8b1; --depth:#545558; --action:#393a3c;
         --highlight:#e0ded7; --edition:"S I L V E R";
       }
-      :root[data-palette="nordic"], [data-swatch="nordic"] {
+      :root[data-palette="nordic"], html[data-palette="nordic"] [data-ocean-home], [data-swatch="nordic"] {
+        --canvas-light:#f4f9f9; --canvas-dark:#0c181c;
         --paper:#f5f9fa; --night:#0d171c; --mist:#eff4f6;
         --haze:#9cb8c6; --depth:#335b5e; --action:#315d65;
         --highlight:#a7cfdd; --edition:"N O R D I C";
@@ -52,7 +53,9 @@
           pref === 'dark' ||
           (pref !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)
         document.documentElement.dataset.palette = palette
-        var color = getComputedStyle(document.documentElement).getPropertyValue(dark ? '--night' : '--paper').trim()
+        var style = getComputedStyle(document.documentElement)
+        var color = style.getPropertyValue(dark ? '--canvas-dark' : '--canvas-light').trim()
+          || style.getPropertyValue(dark ? '--night' : '--paper').trim()
           || (dark ? '#07111f' : '#f6f9fe')
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
         document.documentElement.style.backgroundColor = color
