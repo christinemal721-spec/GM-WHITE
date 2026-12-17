@@ -603,17 +603,15 @@ body [data-ocean-home] [class^="greeting-"]:lang(zh) {
   left:.28em;
 }
 
-/* Ocean conversation chrome. Only the two short edge strips sample the scroll layer. */
+/* Ocean conversation chrome. Short fades use the page color without sampling or blurring text. */
 body.light, body.dark {
   --white-glow: transparent;
   --ocean-line: color-mix(in srgb,var(--white-icon) 19%,transparent);
   --ocean-pane: color-mix(in srgb,var(--white-glass) 23%,transparent);
   --ocean-depth: inset 0 1px 0 #ffffffa6;
-  --ocean-veil:72%;
 }
 body.dark {
   --ocean-depth: inset 0 1px 0 #ffffff14;
-  --ocean-veil:80%;
 }
 body [style*="--sig-width"] img[class^="glow-"] {display:none}
 body .white-glass,
@@ -640,15 +638,10 @@ body [data-conversation] > [data-chat-header] {
   pointer-events:none;
   z-index:-1;
   background:var(--dsw-alias-bg-base);
-  -webkit-backdrop-filter:blur(14px);
-  backdrop-filter:blur(14px);
 }
 [data-chat-header]::before {
-  inset:0 0 -15px;
-  background:linear-gradient(color-mix(in srgb,var(--dsw-alias-bg-base) 92%,transparent),color-mix(in srgb,var(--dsw-alias-bg-base) var(--ocean-veil),transparent) 60%,transparent);
-  --fade:linear-gradient(#000 62%,#000b 76%,transparent);
-  -webkit-mask-image:var(--fade);
-  mask-image:var(--fade);
+  inset:0 0 -6px;
+  background:linear-gradient(var(--dsw-alias-bg-base) calc(100% - 12px),transparent);
 }
 [data-chat-header] > button:last-child {
   box-sizing:border-box;
@@ -690,24 +683,12 @@ body [data-chat-header] > button:last-child {
 [data-ocean-scroll], [data-ocean-list] { scroll-padding-top:calc(var(--ocean-top) + 12px) }
 body [data-ocean-column] { padding-top:calc(var(--ocean-top) + 8px) }
 body [data-ocean-footer] { background:none }
-[data-ocean-footer]::after {
-  content:"";
-  position:absolute;
-  inset:30px -16px 0;
-  z-index:-2;
-  pointer-events:none;
-  background:var(--dsw-alias-bg-base);
-}
 [data-ocean-footer]::before {
-  inset:-24px -16px auto;
-  height:56px;
-  background:linear-gradient(transparent,var(--dsw-alias-bg-base) 60%);
-  --fade:linear-gradient(transparent,#000 20px);
-  -webkit-mask-image:var(--fade);
-  mask-image:var(--fade);
+  inset:-12px -16px 0;
+  background:linear-gradient(transparent,var(--dsw-alias-bg-base) 12px);
 }
 body [data-ocean-footer] [data-white-composer] {
-  background:color-mix(in srgb,var(--dsw-specific-input-major) 94%,transparent);
+  background:var(--dsw-specific-input-major);
   box-shadow:var(--ocean-depth);
 }
 @media(max-width:767px) {
@@ -721,8 +702,6 @@ body [data-ocean-footer] [data-white-composer] {
 }
 @media(prefers-reduced-transparency:reduce) {
   [data-chat-header]::before,[data-ocean-footer]::before {
-    -webkit-backdrop-filter:none;
-    backdrop-filter:none;
     background:var(--dsw-alias-bg-base);
   }
 }
@@ -764,7 +743,7 @@ body [data-ocean-footer] { width:calc(var(--message-list-max-width) - 48px) }
 @media(max-width:364px) {
   body [data-ocean-home] > [class^="welcome-"] { padding-inline:12px }
   body [data-ocean-footer] { width:calc(100% - 24px) }
-  [data-ocean-footer]::before,[data-ocean-footer]::after { inset-inline:-12px }
+  [data-ocean-footer]::before { inset-inline:-12px }
 }
 
 /* The three sidebar destinations share one horizontal motion. */

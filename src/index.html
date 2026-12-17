@@ -7,9 +7,26 @@
         document.documentElement.setAttribute('data-home-screen', '')
     </script>
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#f6f9fe" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        var pref = null
+        try {
+          pref = localStorage.getItem('gmwhite:theme-preference')
+        } catch (e) {}
+        var dark =
+          pref === 'dark' ||
+          (pref !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)
+        var color = dark ? '#07111f' : '#f6f9fe'
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+        document.documentElement.style.backgroundColor = color
+        document.querySelector('meta[name="theme-color"]').content = color
+        document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = dark ? 'black' : 'default'
+      })()
+    </script>
     <meta name="apple-mobile-web-app-title" content="WHITE" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icons/ocean-192.png?v=ice" />
@@ -150,13 +167,7 @@ html[data-splash] [data-ocean-home] .ocean-edition { opacity:0 }
         if (!splash) return
         var root = document.documentElement
         // 按应用里保存的主题（没有就跟随系统）选深 / 浅底色，避免一闪
-        var pref = null
-        try {
-          pref = localStorage.getItem('gmwhite:theme-preference')
-        } catch (e) {}
-        var dark =
-          pref === 'dark' ||
-          (pref !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)
+        var dark = root.style.colorScheme === 'dark'
         if (!dark) splash.classList.add('light')
         // 告诉欢迎页：签名由开屏写好后接过去，这次不用再写一遍
         root.setAttribute('data-splash', '')
