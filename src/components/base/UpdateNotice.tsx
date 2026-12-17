@@ -4,7 +4,7 @@ import { useTranslate } from '../../i18n/index.js'
 import { useChatStore } from '../../services/chat/store.js'
 import { haptic } from '../../utils/haptic.js'
 import { Button } from './Button.js'
-import { IconRefreshOutline16, IconSettingsOutline16 } from './icons.js'
+import { IconEditOutline16, IconDarkOutline16, IconSearchOutline16, IconThinkOutline16 } from './icons.js'
 import { acknowledged, useSplashDone } from './IntroNotice.js'
 import { NOTICE_KEY, NOTICE_VERSION, markNoticeSeen, noticeSeen } from './updateNoticeState.js'
 import { Modal } from './Modal.js'
@@ -65,27 +65,27 @@ export const UpdateNotice = () => {
   }
   const items = [
     {
-      icon: <IconSettingsOutline16 />,
-      title: t('updateV131Thinking'),
-      text: t('updateV131ThinkingNote'),
+      icon: <IconEditOutline16 />,
+      title: t('updateV131Layout'),
+      text: t('updateV131LayoutNote'),
       key: true,
     },
     {
-      icon: <IconRefreshOutline16 />,
+      icon: <IconDarkOutline16 />,
+      title: t('updateV131Theme'),
+      text: t('updateV131ThemeNote'),
+      key: true,
+    },
+    {
+      icon: <IconSearchOutline16 />,
+      title: t('updateV131Search'),
+      text: t('updateV131SearchNote'),
+      key: true,
+    },
+    {
+      icon: <IconThinkOutline16 />,
       title: t('updateV131Motion'),
       text: t('updateV131MotionNote'),
-      key: true,
-    },
-    {
-      icon: <IconSettingsOutline16 />,
-      title: t('updateV131Ocean'),
-      text: t('updateV131OceanNote'),
-      key: true,
-    },
-    {
-      icon: <IconRefreshOutline16 />,
-      title: t('updateV131Notice'),
-      text: t('updateV131NoticeNote'),
       key: true,
     },
   ]
