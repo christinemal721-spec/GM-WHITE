@@ -31,6 +31,8 @@ import {
   isChineseBrowser,
   setLocale,
   setLocation,
+  palettes,
+  setPalette,
   setThemePreference,
   setTtsVoice,
   setFontSize,
@@ -152,6 +154,7 @@ const SettingsContent = ({
             <>
               <h3 className="wm-section">{t('uiAppearance')}</h3>
               <ThemeSetting />
+              <PaletteSetting />
               <LocaleSetting />
               <FontSizeSetting />
               <h3 className="wm-section">{t('uiChat')}</h3>
@@ -642,6 +645,41 @@ const ImportConfirm = ({
         )}
       </div>
     </Modal>
+  )
+}
+
+const PaletteSetting = () => {
+  const t = useTranslate()
+  const current = useSettings(state => state.palette)
+  const label = t('paletteLabel')
+  return (
+    <div className={styles.cell}>
+      <div className={styles.label}>{label}</div>
+      <div className="palette-options" role="group" aria-label={label}>
+        {palettes.map(key => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={key === current}
+            onClick={() => {
+              if (key === current) return
+              if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                document.startViewTransition(() => setPalette(key))
+              } else {
+                setPalette(key)
+              }
+            }}
+          >
+            <span className="palette-sample" data-swatch={key} aria-hidden="true">
+              {key === current && <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M3 8l3.3 3.3L13 4.7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>}
+            </span>
+            {t(key)}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
 

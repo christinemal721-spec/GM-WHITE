@@ -5,6 +5,8 @@ import { normalizeLocation, type UserLocation } from './location.js'
 export type Locale = 'zh-CN' | 'en-US'
 
 /** 主题偏好；默认跟随系统 */
+export const palettes = ['ocean', 'seoul', 'silver', 'nordic'] as const
+export type Palette = (typeof palettes)[number]
 export type ThemePreference = 'light' | 'dark' | 'system'
 
 /** 正文字体大小 */
@@ -31,6 +33,7 @@ type Settings = {
   /** 当前选用的模型名（来自接口的模型列表） */
   model: string
   locale: Locale
+  palette: Palette
   themePreference: ThemePreference
   location: UserLocation | null
   ttsVoice: TtsVoice
@@ -51,6 +54,7 @@ const KEYS = {
   model: 'gmwhite:model',
   locale: 'gmwhite:locale',
   location: 'gmwhite:location',
+  palette: 'gmwhite:palette',
   themePreference: 'gmwhite:theme-preference',
   ttsVoice: 'gmwhite:tts-voice',
   fontSize: 'gmwhite:font-size',
@@ -125,6 +129,11 @@ const initialLocation = (): UserLocation | null => {
   }
 }
 
+const initialPalette = (): Palette => {
+  const saved = read(KEYS.palette)
+  return palettes.find(key => key === saved) ?? 'ocean'
+}
+
 /** 未保存过时跟随系统 */
 const initialThemePreference = (): ThemePreference => {
   const saved = read(KEYS.themePreference)
@@ -178,6 +187,7 @@ export const useSettings = create<Settings>(() => {
         : initialModel(),
     locale: initialLocale(),
     location: initialLocation(),
+    palette: initialPalette(),
     themePreference: initialThemePreference(),
     ttsVoice: initialTtsVoice(),
     fontSize: initialFontSize(),
@@ -250,6 +260,11 @@ export const setLocation = (value: UserLocation | null) => {
   const location = normalizeLocation(value)
   write(KEYS.location, location ? JSON.stringify(location) : null)
   useSettings.setState({ location })
+}
+
+export const setPalette = (palette: Palette) => {
+  write(KEYS.palette, palette)
+  useSettings.setState({ palette })
 }
 
 export const setThemePreference = (themePreference: ThemePreference) => {

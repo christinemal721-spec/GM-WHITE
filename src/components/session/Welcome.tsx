@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useIsMobile, useNoPageBounce } from '../../app/viewport.js'
+import { useSettings } from '../../services/settings.js'
 import { useTranslate } from '../../i18n/index.js'
 
 import { Signature } from '../base/Signature.js'
@@ -38,7 +39,12 @@ export const Welcome = () => {
     lastWasTide = tide
     try { localStorage.setItem(greetingKey, tide ? 'tide' : 'back') } catch { /* memory only */ }
   }, [tide])
-  const greeting = t(tide ? 'whiteFirstMeet' : 'whiteReturned')
+  const palette = useSettings(state => state.palette)
+  const greetingKeyByPalette = {
+    ocean: 'whiteFirstMeet', seoul: 'seoulGreeting',
+    silver: 'silverGreeting', nordic: 'nordicGreeting',
+  } as const
+  const greeting = t(tide ? greetingKeyByPalette[palette] : 'whiteReturned')
 
   return (
     <div ref={ref} data-ocean-home="" className={styles.container}>
@@ -52,7 +58,7 @@ export const Welcome = () => {
             splashTarget={signatureMotion === 'still'}
             alt={t('whiteSignatureAlt')}
           />
-          <div className="ocean-edition" aria-hidden="true">Ocean</div><div className={styles.greeting}>{greeting}</div>
+          <div className="ocean-edition" aria-hidden="true">{palette}</div><div className={styles.greeting}>{greeting}</div>
         </div>
         <ChatInput sessionId={null} />
         {isMobile ? <div className={styles.caveat}>{t('contentCaveat')}</div> : null}
