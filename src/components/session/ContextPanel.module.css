@@ -281,10 +281,6 @@
     cursor: pointer;
   }
 
-  button:active {
-    transform: scale(0.92);
-  }
-
   input {
     width: 58px;
     height: 32px;
@@ -329,10 +325,6 @@
     transition:
       background-color 160ms ease,
       color 160ms ease;
-  }
-
-  button:active {
-    transform: scale(0.96);
   }
 }
 

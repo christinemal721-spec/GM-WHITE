@@ -284,10 +284,7 @@
   white-space: nowrap;
   transition:
     color 0.16s,
-    transform 0.16s;
-  &:active:not(:disabled) {
-    transform: scale(0.94);
-  }
+    background-color 0.16s;
   &:disabled {
     opacity: 0.38;
     cursor: default;
@@ -326,9 +323,6 @@
   transition:
     background-color 0.16s,
     transform 0.16s;
-  &:active:not(.disabled) {
-    transform: scale(0.94);
-  }
   &.disabled {
     background: color-mix(
       in srgb,
@@ -467,4 +461,13 @@
   .functionRow {
     padding: 10px 10px 11px;
   }
+}
+
+/* Persistent thinking state is independent of the transient click pulse. */
+.wrapper .toggle[data-thinking-toggle][aria-pressed='false'] {
+  background: transparent;
+}
+.wrapper .toggle[data-thinking-toggle][aria-pressed='true'] {
+  background: var(--white-thinking-fill);
+  color: var(--white-icon-active);
 }

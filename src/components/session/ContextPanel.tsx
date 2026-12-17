@@ -323,7 +323,6 @@ export const ContextPanel = ({ session, onClose }: { session: Session; onClose: 
           <button
             className={styles.close}
             type="button"
-            data-ripple
             onClick={onClose}
             aria-label={t('close')}
           >

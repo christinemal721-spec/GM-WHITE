@@ -31,15 +31,6 @@ with TemporaryDirectory(dir=root, prefix="ocean-build-") as work:
             raise ValueError(f"Missing Ocean hook in {name}: {old}")
         path.write_text(text.replace(old, new), encoding="utf-8")
 
-    replace("src/index.html", 'name="apple-mobile-web-app-status-bar-style" content="default"',
-            'name="apple-mobile-web-app-status-bar-style" content="black-translucent"')
-    replace("src/index.html", '<meta charset="utf-8" />', '''<meta charset="utf-8" />
-    <script>
-      if (navigator.standalone === true) document.documentElement.setAttribute('data-ocean-standalone', '')
-    </script>''')
-    replace("src/app/App.tsx", "ref={frameRef}", 'ref={frameRef} data-ocean-frame=""')
-    replace("src/app/App.tsx", "className={styles.loadingView}", 'data-ocean-loading="" className={styles.loadingView}')
-    replace("src/components/sider/Sider.tsx", "ref={drawerRef}", 'ref={drawerRef} data-ocean-drawer=""')
     # Rotating with the drawer open can move the layout across the 768px breakpoint.
     replace("src/components/sider/drawerMotion.ts", "  dom = next", """  if (!next && dom) {
     clearTimeout(hideTimer)
@@ -63,7 +54,6 @@ with TemporaryDirectory(dir=root, prefix="ocean-build-") as work:
         for target in ("public/sw.js", "src/index.html" if size == 180 else "public/manifest.webmanifest"):
             replace(target, f"icons/{old}.png", f"icons/ocean-{size}.png?v=ice")
     replace("src/index.html", "icons/icon-192.png", "icons/ocean-192.png?v=ice")
-    replace("public/sw.js", "PREFIX + 'v1'", "PREFIX + 'v2'")
     replace("src/components/session/Welcome.tsx", "ref={ref} className={styles.container}", 'ref={ref} data-ocean-home="" className={styles.container}')
     replace("src/components/session/Welcome.tsx", '<div className={styles.greeting}>', '<div className="ocean-edition" aria-hidden="true">Ocean</div><div className={styles.greeting}>')
     welcome = "src/components/session/Welcome.tsx"
@@ -242,7 +232,7 @@ let lastWasTide = false""")
         out.write("\n" + (root / "ocean/theme.css").read_text(encoding="utf-8"))
         out.write("\n" + (root / "ocean/chrome.css").read_text(encoding="utf-8"))
         out.write("\n" + (root / "ocean/composer.css").read_text(encoding="utf-8"))
-        out.write("\n" + (root / "ocean/standalone.css").read_text(encoding="utf-8"))
+
     subprocess.run(["node", root / "node_modules/@rspack/cli/bin/rspack.js", "build", "-c", "rspack.config.ts"],
                    env={**os.environ, "NODE_ENV": "production"}, cwd=stage, check=True)
     shutil.copytree(stage / "dist", root / "dist/ocean", dirs_exist_ok=True)

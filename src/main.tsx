@@ -4,7 +4,7 @@ import { setupTheme } from './app/theme.js'
 import { ensureKatex } from './services/markdown/katex.js'
 import { setupPwa } from './services/pwa.js'
 import { setupTapSound } from './utils/sound.js'
-import { setupRipple } from './utils/ripple.js'
+import { setupPressFeedback } from './utils/pressFeedback.js'
 import { setupAutoBackup } from './services/autoBackup.js'
 import { showToast } from './components/base/toastState.js'
 import './app/theme.css'
@@ -16,7 +16,7 @@ void Promise.resolve(ensureKatex()).catch(() => {})
 setupTheme()
 setupPwa()
 setupTapSound()
-setupRipple()
+setupPressFeedback()
 setupAutoBackup({ notify: (notice) => showToast(notice) })
 
 // iOS 只有页面上有 touchstart 监听时才会触发 :active，按钮的按压反馈依赖它

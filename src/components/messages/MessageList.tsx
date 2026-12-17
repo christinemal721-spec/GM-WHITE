@@ -1091,7 +1091,6 @@ export const MessageList = ({
           <button
             type="button"
             className={clsx(styles.jumpButton, showJump && styles.jumpVisible)}
-            data-ripple
             data-generating={streaming && showJump ? '' : undefined}
             aria-label={t('scrollToBottom')}
             title={streaming ? t('stillResponding') : t('scrollToBottom')}

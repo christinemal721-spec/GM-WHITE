@@ -269,6 +269,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             <button
               type="button"
               className={clsx(styles.toggle, thinking && canThink && styles.selected)}
+              data-thinking-toggle
               aria-label={t('thinkingSwitch')}
               aria-pressed={thinking && canThink}
               disabled={!canThink}
@@ -341,7 +342,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             <button
               type="button"
               className={styles.sendButton}
-              data-ripple
+              data-send-control
               aria-label={t('chatInputStopButtonTooltip')}
               onClick={() => {
                 stopReadAloud()
@@ -354,7 +355,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             <button
               type="button"
               className={clsx(styles.sendButton, !canSend && styles.disabled)}
-              data-ripple
+              data-send-control
               data-sound="own"
               aria-label={t('send')}
               aria-disabled={!canSend}

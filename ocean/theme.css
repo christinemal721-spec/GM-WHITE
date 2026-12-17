@@ -7,8 +7,6 @@ body.light, body.dark {
   --white-icon-glow: #80add324;
   --white-glow: #244a7312;
   --white-rim: linear-gradient(135deg,#80add366,#244a732b);
-  --white-ripple: #80add3aa;
-  --white-ripple-glow: #80add342;
   --dsw-alias-brand-text: var(--white-on-glass);
   --dsw-alias-button-ghost-active-fill: #80add326;
   --dsw-alias-button-ghost-active-border: #80add377;
@@ -26,6 +24,8 @@ body.light, body.dark {
 }
 body.light {
   --dsw-specific-selector:#eaf1fb;
+  --white-thinking-fill:#d1e5f8;
+  --white-press-tint:#477ba337;
   --white-glass:#fcfdff;
   --white-on-glass:#244a73;
   --white-icon:#39516e;
@@ -48,6 +48,8 @@ body.light {
 }
 body.dark {
   --dsw-specific-selector:#172c45;
+  --white-thinking-fill:#355775;
+  --white-press-tint:#b6d4f13d;
   --white-glass:#112138;
   --white-on-glass:#b6d4f1;
   --white-icon:#b8cce1;
@@ -149,4 +151,9 @@ body [data-white-composer] button[aria-pressed] svg[data-glyph="GlobeLanguageOut
   width:19px;
   height:19px;
   stroke-width:1.55;
+}
+
+body [data-ocean-home] [class^="greeting-"]:lang(zh) {
+  position:relative;
+  left:.28em;
 }

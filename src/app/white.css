@@ -32,8 +32,8 @@ body {
   --white-icon-muted: #7a8294;
   --white-icon-active: #4a57e8;
   --white-icon-glow: rgba(92, 107, 254, 0.12);
-  --white-ripple: rgba(92, 107, 254, 0.7);
-  --white-ripple-glow: rgba(92, 107, 254, 0.25);
+  --white-thinking-fill: #dce4ff;
+  --white-press-tint: rgba(77, 95, 204, 0.20);
 
   /* 字号缩放：设置里的「字体大小」写入这个变量 */
   --white-font-scale: 1;
@@ -95,8 +95,8 @@ body[data-ds-dark-theme] {
   --white-icon-muted: #6f7a8f;
   --white-icon-active: #dfe7f8;
   --white-icon-glow: rgba(140, 158, 255, 0.18);
-  --white-ripple: rgba(189, 216, 253, 0.9);
-  --white-ripple-glow: rgba(140, 158, 255, 0.45);
+  --white-thinking-fill: #354366;
+  --white-press-tint: rgba(189, 216, 253, 0.22);
 
   --dsw-alias-bg-base: #10131b;
   --dsw-alias-bg-layer-2: #12151c;
@@ -199,38 +199,6 @@ body[data-font-size='xlarge'] {
 @media (prefers-reduced-motion: reduce) {
   .ds-markdown.ds-streaming > :last-child::after {
     animation: none;
-  }
-}
-
-/* 微光涟漪：见 utils/ripple.ts */
-.white-ripple {
-  position: fixed;
-  z-index: 9999;
-  box-sizing: border-box;
-  border-radius: 50%;
-  border: 1.5px solid var(--white-ripple);
-  box-shadow:
-    0 0 10px var(--white-ripple-glow),
-    inset 0 0 8px var(--white-ripple-glow);
-  pointer-events: none;
-  animation: white-ripple 0.52s cubic-bezier(0.25, 0.8, 0.4, 1) forwards;
-}
-
-@keyframes white-ripple {
-  0% {
-    opacity: 1;
-    transform: scale(0.5);
-  }
-
-  /* 前段亮着快速张开，看得清「按到了」 */
-  35% {
-    opacity: 0.85;
-    transform: scale(1.1);
-  }
-
-  100% {
-    opacity: 0;
-    transform: scale(1.55);
   }
 }
 
@@ -457,7 +425,6 @@ body[data-font-size='xlarge'] {
 @media(prefers-reduced-motion:no-preference){
   button [data-glyph="CheckOutline16"],[data-white-composer] button[aria-pressed=true] [data-orbit]{animation:white-mark-in .24s ease-out}
   [data-white-composer] button[aria-pressed=true] [data-glyph="GlobeLanguageOutline14"]{animation:white-orbit .42s ease-out}
-  button:active [data-glyph="RefreshOutline16"]{transform:rotate(-360deg);transition:none}
   button [data-glyph="RefreshOutline16"]{transition:transform .42s ease-out}
 }
 @keyframes white-orbit{from{transform:rotate(-180deg)}}

@@ -86,10 +86,6 @@
 .wm-trigger[aria-expanded='true'] {
   color: var(--white-icon-active);
 }
-.wm-trigger:active,
-.wm-upload:active {
-  transform: scale(0.94);
-}
 .wm-picker.wm-picker {
   background:
     linear-gradient(158deg, var(--white-glow), transparent 130px), var(--dsw-alias-bg-layer-2);

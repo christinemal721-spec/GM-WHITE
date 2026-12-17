@@ -1,7 +1,6 @@
 /* Ocean conversation chrome. Only the two short edge strips sample the scroll layer. */
 body.light, body.dark {
   --white-glow: transparent;
-  --white-ripple-glow: transparent;
   --ocean-line: color-mix(in srgb,var(--white-icon) 19%,transparent);
   --ocean-pane: color-mix(in srgb,var(--white-glass) 23%,transparent);
   --ocean-depth: inset 0 1px 0 #ffffffa6;
@@ -132,16 +131,16 @@ body .ds-markdown.ds-streaming > :last-child::after {
 }
 
 /* Send and stop share the same button on both the welcome and conversation screens. */
-body [data-white-composer] button[data-ripple][class*="sendButton-"] {
+body [data-white-composer] button[data-send-control][class*="sendButton-"] {
   background:var(--white-accent);
   color:var(--white-on-accent);
 }
-body [data-white-composer] button[data-ripple][class*="sendButton-"][aria-disabled="true"] {
+body [data-white-composer] button[data-send-control][class*="sendButton-"][aria-disabled="true"] {
   background:color-mix(in srgb,var(--white-accent) 19%,var(--dsw-specific-input-major));
   color:color-mix(in srgb,var(--white-accent) 72%,var(--dsw-specific-input-major));
 }
 @media(hover:hover) {
-  body [data-white-composer] button[data-ripple][class*="sendButton-"]:hover:not([aria-disabled="true"]) {
+  body [data-white-composer] button[data-send-control][class*="sendButton-"]:hover:not([aria-disabled="true"]) {
     background:color-mix(in srgb,var(--white-accent) 87%,var(--dsw-alias-label-primary));
   }
 }

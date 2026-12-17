@@ -224,7 +224,6 @@ export const HistorySearchPage = () => {
           <button
             type="button"
             className={styles.back}
-            data-ripple
             aria-label={t('historySearchBack')}
             onClick={() => closeHistorySearch()}
           >
@@ -334,7 +333,6 @@ export const HistorySearchPage = () => {
                 <button
                   type="button"
                   className={styles.more}
-                  data-ripple
                   onClick={() => setShown((value) => value + PAGE)}
                 >
                   {t('historySearchMore', { count: results.length - shown })}

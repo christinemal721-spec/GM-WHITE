@@ -84,7 +84,6 @@ export const AboutPage = () => {
           <button
             type="button"
             className={clsx(pageStyles.back, styles.back)}
-            data-ripple
             aria-label={t('historySearchBack')}
             tabIndex={open ? 0 : -1}
             onClick={() => closeAbout()}
@@ -105,7 +104,7 @@ export const AboutPage = () => {
         <div ref={bodyRef} className={styles.body}>
           <div className={styles.hero}>
             <Signature width={132} motion="still" alt={t('appName')} />
-            <div className={styles.version}>DS WHITE · V1</div>
+            <div className={styles.version}>GM WHITE · V1.3.1</div>
           </div>
 
           <section className={clsx(styles.card, 'white-glass')}>
@@ -128,7 +127,7 @@ export const AboutPage = () => {
             <div className={styles.mail}>
               <a
                 className={styles.mailLink}
-                href={`mailto:${AUTHOR_EMAIL}?subject=${encodeURIComponent('DS WHITE 反馈')}`}
+                href={`mailto:${AUTHOR_EMAIL}?subject=${encodeURIComponent('GM WHITE 反馈')}`}
                 tabIndex={open ? 0 : -1}
               >
                 <span className={styles.mailLabel}>{t('aboutEmailLabel')}</span>
