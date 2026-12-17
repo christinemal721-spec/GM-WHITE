@@ -1,9 +1,14 @@
-"""Build Ocean separately, leaving the normal bundle and source tree intact."""
+"""Build the shared UI for GM WHITE or its isolated Ocean preview."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import shutil
 import subprocess
 import os
+import argparse
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--main", action="store_true")
+main = parser.parse_args().main
 
 root = Path(__file__).resolve().parents[1]
 with TemporaryDirectory(dir=root, prefix="ocean-build-") as work:
@@ -21,7 +26,7 @@ with TemporaryDirectory(dir=root, prefix="ocean-build-") as work:
     for path in [*stage.glob("src/**/*.ts"), *stage.glob("src/**/*.tsx"),
                  stage / "src/index.html", stage / "public/sw.js"]:
         text = path.read_text(encoding="utf-8")
-        if "gmwhite" in text:
+        if not main and "gmwhite" in text:
             path.write_text(text.replace("gmwhite", "gmocean"), encoding="utf-8")
 
     def replace(name, old, new):
@@ -42,13 +47,22 @@ with TemporaryDirectory(dir=root, prefix="ocean-build-") as work:
     }
   }
   dom = next""")
-    replace("src/index.html", "<title>WHITE</title>", "<title>GM WHITE · Ocean</title>")
+    replace("src/index.html", "<title>WHITE</title>", "<title>GM WHITE</title>" if main else "<title>GM WHITE · Ocean</title>")
+    replace("src/index.html", '<meta charset="utf-8" />', """<meta charset="utf-8" />
+    <script>
+      if (navigator.standalone || matchMedia('(display-mode: standalone)').matches)
+        document.documentElement.setAttribute('data-home-screen', '')
+    </script>""")
+    replace("src/app/App.tsx", "ref={frameRef}", 'ref={frameRef} data-ocean-frame=""')
+    replace("public/sw.js", "PREFIX + 'v3'", "PREFIX + 'v4'")
     replace("src/index.html", "</head>", "<style>" + (root / "ocean/splash.css").read_text(encoding="utf-8") + "</style></head>")
-    replace("public/manifest.webmanifest", '"WHITE"', '"WHITE Ocean"')
+    if not main:
+        replace("public/manifest.webmanifest", '"WHITE"', '"WHITE Ocean"')
     replace("public/manifest.webmanifest", "#ffffff", "#edf3fc")
     replace("src/i18n/zh.ts", "每次对话，从一句话开始。", "愿你的长夏永不凋零")
     replace("src/i18n/en.ts", "Every conversation starts with a word.", "But thy eternal summer shall not fade.")
-    replace("src/index.html", 'content="WHITE"', 'content="WHITE Ocean"')
+    if not main:
+        replace("src/index.html", 'content="WHITE"', 'content="WHITE Ocean"')
     shutil.copytree(root / "ocean/icons", stage / "public/icons", dirs_exist_ok=True)
     for size, old in [(180, "apple-touch-icon"), (192, "icon-192"), (512, "icon-512")]:
         for target in ("public/sw.js", "src/index.html" if size == 180 else "public/manifest.webmanifest"):
@@ -228,6 +242,8 @@ let lastWasTide = false""")
         attr = "className={styles." + part + "}"
         replace(messages, attr, f'data-ocean-{hook}="" ' + attr)
     replace(messages, "offset - el.clientHeight * 0.18", "offset - Math.max((el.closest('[data-conversation]')?.querySelector('[data-chat-header]')?.clientHeight ?? 64) + 16, el.clientHeight * 0.18)")
+    if main:
+        replace(welcome, "gmocean:last-greeting", "gmwhite:last-greeting")
     with (stage / "src/app/white.css").open("a", encoding="utf-8") as out:
         out.write("\n" + (root / "ocean/theme.css").read_text(encoding="utf-8"))
         out.write("\n" + (root / "ocean/chrome.css").read_text(encoding="utf-8"))
@@ -235,4 +251,4 @@ let lastWasTide = false""")
 
     subprocess.run(["node", root / "node_modules/@rspack/cli/bin/rspack.js", "build", "-c", "rspack.config.ts"],
                    env={**os.environ, "NODE_ENV": "production"}, cwd=stage, check=True)
-    shutil.copytree(stage / "dist", root / "dist/ocean", dirs_exist_ok=True)
+    shutil.copytree(stage / "dist", root / ("dist" if main else "dist/ocean"), dirs_exist_ok=True)

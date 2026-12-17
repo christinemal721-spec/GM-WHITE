@@ -274,3 +274,23 @@ body [data-chat-header] > button.ocean-new:last-child {
 }
 @media(max-width:365px) { .ocean-to-top span { display:none } }
 @media(max-width:430px) { .ocean-to-top:lang(en) span { display:none } }
+
+/* A fixed frame bypasses body padding. Reserve the system bar once, even
+   for installed copies that still expose a nonzero top inset. */
+@media (max-width:767px) and (orientation:portrait) {
+  html[data-home-screen] body { padding-top:0 }
+  html[data-home-screen] [data-ocean-frame] {
+    --system-top:env(safe-area-inset-top,0px);
+    top:var(--system-top);
+    height:auto;
+    bottom:0;
+  }
+  html[data-home-screen] [data-ocean-frame][data-keyboard] {
+    top:calc(var(--app-viewport-top,0px) + var(--system-top));
+    height:calc(var(--app-viewport-height,100%) - var(--system-top));
+    bottom:auto;
+  }
+  html[data-home-screen] [data-ocean-frame]:not([data-keyboard]) :is([data-ocean-home] > [class^="welcome-"], [data-ocean-footer]) {
+    padding-bottom:0;
+  }
+}
