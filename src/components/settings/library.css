@@ -134,7 +134,7 @@
   transition: background-color 0.16s;
 }
 .wm-rows .wm-row {
-  margin-left: 18px;
+  margin-inline-start: 45px;
 }
 .wm-choose {
   flex: 1;
