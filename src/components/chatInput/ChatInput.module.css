@@ -374,13 +374,11 @@
   .right .sendButton {
     margin-left: 1px;
   }
-  .toggles :global(.wm-switch) {
-    width: 108px;
-  }
+
 }
 @container (max-width: 305px) {
   .toggles :global(.wm-switch) {
-    width: 94px;
+    width: 64px;
     font-size: 12px;
   }
   .toggle {
@@ -421,14 +419,12 @@
 @media (pointer: coarse) {
   .right button,
   .toggle,
-  .toggles :global(.wm-trigger),
-  .toggles :global(.wm-switch button) {
+  .toggles :global(.wm-trigger) {
     position: relative;
   }
   .right button::after,
   .toggle::after,
-  .toggles :global(.wm-trigger)::after,
-  .toggles :global(.wm-switch button)::after {
+  .toggles :global(.wm-trigger)::after {
     content: '';
     position: absolute;
     inset-block: calc((100% - 44px) / 2);

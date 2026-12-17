@@ -1,4 +1,4 @@
-export const NOTICE_VERSION = '1.3.1'
+export const NOTICE_VERSION = '1.3.2'
 
 // The old single-value key was overwritten whenever an older bundle ran.
 // Keep it read-only for migration; the new high-water mark is never downgraded.

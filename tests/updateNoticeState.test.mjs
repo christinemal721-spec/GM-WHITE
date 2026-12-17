@@ -14,21 +14,21 @@ let serial = 0
 const freshRuntime = () => import(moduleUrl.href + '?runtime=' + ++serial)
 const legacy = 'gmwhite:update-notice'
 
-test('acknowledging 1.3.1 survives a stale 1.1.2 writer and a fresh runtime', async () => {
+test('acknowledging 1.3.2 survives a stale 1.1.2 writer and a fresh runtime', async () => {
   storage.clear()
   storage.set(legacy, '1.1.2')
   const state = await freshRuntime()
   assert.equal(state.noticeSeen(), false)
   state.markNoticeSeen()
-  assert.equal(storage.get(state.NOTICE_KEY), '1.3.1')
+  assert.equal(storage.get(state.NOTICE_KEY), '1.3.2')
   storage.set(legacy, '1.1.2')
   const reloaded = await freshRuntime()
   assert.equal(reloaded.noticeSeen(), true)
   assert.equal(reloaded.noticeSeen('1.1.2'), true)
   assert.equal(reloaded.noticeSeen('1.3'), true)
-  assert.equal(reloaded.noticeSeen('1.3.2'), false)
+  assert.equal(reloaded.noticeSeen('1.3.3'), false)
   reloaded.markNoticeSeen('1.1.2')
-  assert.equal(storage.get(state.NOTICE_KEY), '1.3.1')
+  assert.equal(storage.get(state.NOTICE_KEY), '1.3.2')
 })
 
 test('an already acknowledged later legacy version migrates without downgrading', async () => {
