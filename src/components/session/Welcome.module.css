@@ -122,13 +122,3 @@
 
 @media(min-width:365px) and (max-width:767px){.welcome{padding-inline:20px}}
 @media(max-width:767px){.caveat{padding:9px 0 7px}}
-
-@media (prefers-reduced-motion: no-preference) {
-  :global(html:not([data-splash])) .signature {
-    animation: tide 6s ease-in-out infinite;
-  }
-}
-@keyframes tide {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -2px; }
-}

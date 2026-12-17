@@ -454,11 +454,11 @@
   }
 }
 
-/* Persistent thinking state is independent of the transient click pulse. */
-.wrapper .toggle[data-thinking-toggle][aria-pressed='false'] {
+/* Persistent toggle state is independent of the transient click pulse. */
+.wrapper .toggle[aria-pressed='false'] {
   background: transparent;
 }
-.wrapper .toggle[data-thinking-toggle][aria-pressed='true'] {
-  background: var(--white-thinking-fill);
+.wrapper .toggle[aria-pressed='true'] {
+  background: var(--dsw-specific-selector);
   color: var(--white-icon-active);
 }
