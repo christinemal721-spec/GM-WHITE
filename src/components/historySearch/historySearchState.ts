@@ -39,10 +39,13 @@ export const openHistorySearch = (from: Element | null) => {
   const origin = toRect(from)
   if (pageEl && origin) {
     // 起点要「瞬间」就位：关掉过渡写入按钮位置，强制布局后再恢复，展开才是从按钮长出来
+    const dock = pageEl.querySelector<HTMLElement>('.ocean-dock')
+    if (dock) dock.style.transition = 'none'
     pageEl.style.transition = 'none'
     setOrigin(pageEl, origin)
     void pageEl.getBoundingClientRect()
     pageEl.style.transition = ''
+    if (dock) dock.style.transition = ''
   }
   flushSync(() => useHistorySearch.setState({ open: true, origin, closing: 'shrink' }))
   inputEl?.focus({ preventScroll: true })

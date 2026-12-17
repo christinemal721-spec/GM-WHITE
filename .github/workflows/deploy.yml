@@ -28,8 +28,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: python3 ocean/build.py --main
-      - run: python3 ocean/build.py
+      - run: pnpm build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

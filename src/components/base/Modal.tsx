@@ -1,3 +1,4 @@
+import { useEdgeSwipeBack } from '../historySearch/useEdgeSwipeBack.js'
 import clsx from 'clsx'
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useExitGhost } from '../../utils/exitGhost.js'
@@ -155,6 +156,7 @@ export const Modal = ({
   onExpand,
   style,
   motion = 'pop',
+  edgeDisabled = false,
   onClose,
 }: {
   title: ReactNode
@@ -168,7 +170,8 @@ export const Modal = ({
   onExpand?: () => void
   style?: CSSProperties
   /** pop：居中浮现；sheet：桌面浮现、手机从底部升起 */
-  motion?: 'pop' | 'sheet'
+  motion?: 'pop' | 'sheet' | 'ocean'
+  edgeDisabled?: boolean
   onClose: () => void
 }) => {
   const t = useTranslate()
@@ -177,7 +180,14 @@ export const Modal = ({
   const onCloseRef = useRef(onClose)
   const overlayRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
+  const ocean = motion === 'ocean'
   useExitGhost(overlayRef)
+  useEdgeSwipeBack(overlayRef, ocean && !edgeDisabled, () => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  }, () => {
+    overlayRef.current?.setAttribute('data-no-exit', '')
+    onCloseRef.current()
+  })
   useSheetDrag(motion === 'sheet', overlayRef, contentRef, onCloseRef)
   onCloseRef.current = onClose
   useEffect(() => {
@@ -199,7 +209,8 @@ export const Modal = ({
     <div
       ref={overlayRef}
       className={styles.overlay}
-      data-motion="fade"
+      data-motion={ocean ? undefined : 'fade'}
+      data-ocean-settings={ocean ? '' : undefined}
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <div
@@ -246,8 +257,12 @@ export const Modal = ({
             <IconButton
               className={styles.close}
               tone="primary"
-              icon={<IconCloseOutline16 />}
-              aria-label={t('close')}
+              icon={ocean ? (
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <path d="M11 3.5 5.5 9l5.5 5.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              ) : <IconCloseOutline16 />}
+              aria-label={t(ocean ? 'historySearchBack' : 'close')}
               onClick={onClose}
             />
           ) : null}

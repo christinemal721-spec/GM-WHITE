@@ -71,6 +71,15 @@ const paint = (value: number) => {
 }
 
 export const registerDrawer = (next: Dom | null) => {
+  if (!next && dom) {
+    clearTimeout(hideTimer)
+    dragging = false
+    progress = 0
+    const main = dom.drawer.parentElement?.querySelector('main')
+    for (const prop of ['transform', 'transition', 'border-radius', 'overflow']) {
+      main?.style.removeProperty(prop)
+    }
+  }
   dom = next
   if (dom) {
     setTransition([dom.drawer, dom.mask, getMain()], 0)

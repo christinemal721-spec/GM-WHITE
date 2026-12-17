@@ -1,13 +1,13 @@
 /* WHITE PWA shell cache. API requests are never cached; only same-origin app assets. */
 const PREFIX = 'gmwhite-pwa-'
-const CACHE = PREFIX + 'v3'
+const CACHE = PREFIX + 'v4'
 const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/apple-touch-icon.png',
+  './icons/ocean-192.png?v=ice',
+  './icons/ocean-512.png?v=ice',
+  './icons/ocean-180.png?v=ice',
 ]
 
 self.addEventListener('install', (event) => {
@@ -42,7 +42,7 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // A nested preview owns its own offline shell. Never cache it as the main index.
+  // Keep the retired preview URL out of the main offline shell.
   if (url.href.startsWith(new URL('./ocean/', self.registration.scope).href)) return
 
   if (request.mode === 'navigate') {

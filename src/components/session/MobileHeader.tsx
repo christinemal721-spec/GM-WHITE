@@ -30,7 +30,7 @@ export const MobileHeader = ({ title, onContext }: { title?: string; onContext?:
               {title}
             </span>
           </div>
-          {onContext ? (
+          <div className="ocean-tools">{onContext ? (
             <IconButton
               size="xl"
               tone="primary"
@@ -46,7 +46,7 @@ export const MobileHeader = ({ title, onContext }: { title?: string; onContext?:
             aria-label={t('newChat')}
             onClick={newChat}
           />
-        </>
+        </div></>
       )}
     </div>
   )

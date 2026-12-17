@@ -293,10 +293,6 @@ export const MessageList = ({
   // 渲染时发现有消息被删：趁旧 DOM 还在，记下屏幕顶部第一条留下来的消息和它的位置，提交后放回原处。
   const knownIdsRef = useRef<{ sessionId: string; ids: Set<string> } | null>(null)
   const deleteAnchorRef = useRef<{ id: string; top: number } | null>(null)
-  // 删除后撑住列表的最小高度；空白离开屏幕或发新消息时收回
-  const deleteFloorRef = useRef(0)
-  const deleteBelowRef = useRef(0)
-  const applyHoldRef = useRef<(() => void) | null>(null)
   const known = knownIdsRef.current
   if (known?.sessionId === session.id && !deleteAnchorRef.current) {
     const now = new Set(messages.map((message) => message.id))
@@ -308,10 +304,6 @@ export const MessageList = ({
       }
     }
     const el = removed ? (isMobile ? scrollMobileRef.current : containerRef.current) : null
-    if (el && columnRef.current) {
-      // 删除前的列表高度：删完先撑住，画面才能原地不动（停在底部时也一样）
-      deleteBelowRef.current = columnRef.current.offsetHeight
-    }
     if (el) {
       // 基准选删掉那几轮上方、完整露出来的最后一条：上面不动，下面的内容往上补位（和系统列表删除一样）。
       // 屏幕上方没有完整露出的就用半露的那条；被删的不在屏幕上，就用顶部第一条完整露出的。
@@ -350,13 +342,6 @@ export const MessageList = ({
         }
       }
       deleteAnchorRef.current = removedInView ? (above ?? partial ?? offscreen) : (first ?? partial)
-      const columnTop = columnRef.current?.getBoundingClientRect().top
-      if (deleteAnchorRef.current && columnTop !== undefined) {
-        // 基准消息以下原来占的高度：删完要留够这么多，画面才能停在原处
-        deleteBelowRef.current -= deleteAnchorRef.current.top + box.top - columnTop
-      } else {
-        deleteBelowRef.current = 0
-      }
     }
   }
 
@@ -573,7 +558,7 @@ export const MessageList = ({
     /** 把目标放到视口上部 18% 处 */
     const align = () => {
       const offset = node.getBoundingClientRect().top - el.getBoundingClientRect().top
-      const top = Math.max(0, el.scrollTop + offset - el.clientHeight * 0.18)
+      const top = Math.max(0, el.scrollTop + offset - Math.max((el.closest('[data-conversation]')?.querySelector('[data-chat-header]')?.clientHeight ?? 64) + 16, el.clientHeight * 0.18))
       if (Math.abs(el.scrollTop - top) > 0.5) {
         el.scrollTop = top
         writtenTopRef.current = el.scrollTop
@@ -625,87 +610,6 @@ export const MessageList = ({
     }
   }, [visibleCount, getScrollEl])
 
-  // 列表不突然变短：思考小窗收起会让页面瞬间少一截，贴底的画面就会先被拽上去、再被回答推回来。
-  // 收起空出来的位置先留着（最多留 320px），让回答填进去；回答很短时这块空白也留着（官端也是这样），
-  // 到切换对话、发新消息或删除时再按实际高度重新算。重新生成这类整段消失的大变化不留，免得一大片空白。
-  // 回答是在消息组件里自己更新的，列表本身不一定重新渲染，所以盯着最后一条消息的尺寸变化
-  useLayoutEffect(() => {
-    const column = columnRef.current
-    if (!column) {
-      return
-    }
-    let held = 0
-    const measure = () => {
-      const last = column.lastElementChild
-      const natural = last
-        ? last.getBoundingClientRect().bottom - column.getBoundingClientRect().top + 24
-        : 0
-      if (natural >= held || held - natural > 320) {
-        held = natural
-      }
-      const minHeight = String(Math.round(Math.max(held, deleteFloorRef.current))) + 'px'
-      if (column.style.minHeight !== minHeight) {
-        column.style.minHeight = minHeight
-      }
-    }
-    applyHoldRef.current = measure
-    const resize = new ResizeObserver(measure)
-    let watched: Element | null = null
-    const rewatch = () => {
-      const last = column.lastElementChild
-      if (last !== watched) {
-        if (watched) {
-          resize.unobserve(watched)
-        }
-        if (last) {
-          resize.observe(last)
-        }
-        watched = last
-      }
-      measure()
-    }
-    rewatch()
-    const mutation = new MutationObserver(rewatch)
-    mutation.observe(column, { childList: true })
-    return () => {
-      resize.disconnect()
-      mutation.disconnect()
-      applyHoldRef.current = null
-      column.style.minHeight = ''
-    }
-  }, [session.id, messages.length])
-
-  // 发新消息、切换对话时不再撑着删除留下的空白
-  const floorKeyRef = useRef({ sessionId: session.id, count: messages.length })
-  if (floorKeyRef.current.sessionId !== session.id || messages.length > floorKeyRef.current.count) {
-    deleteFloorRef.current = 0
-  }
-  floorKeyRef.current = { sessionId: session.id, count: messages.length }
-
-  // 往上滑到删除留下的空白完全离开屏幕后再收回：收的是屏幕外的部分，看不出变化
-  useEffect(() => {
-    const el = getScrollEl()
-    const column = columnRef.current
-    if (!el || !column) {
-      return
-    }
-    const onScroll = () => {
-      if (!deleteFloorRef.current) {
-        return
-      }
-      const last = column.lastElementChild
-      const natural = last
-        ? last.getBoundingClientRect().bottom - el.getBoundingClientRect().top + 24
-        : 0
-      if (natural >= el.clientHeight - 1) {
-        deleteFloorRef.current = 0
-        applyHoldRef.current?.()
-      }
-    }
-    el.addEventListener('scroll', onScroll, { passive: true })
-    return () => el.removeEventListener('scroll', onScroll)
-  }, [getScrollEl, session.id])
-
   // 删除后把记下的那条消息放回原来的位置
   useLayoutEffect(() => {
     knownIdsRef.current = {
@@ -723,20 +627,15 @@ export const MessageList = ({
     if (!node || !column) {
       return
     }
-    // 上方可能补进了更早的消息：按基准消息的新位置，把它下面原来的高度撑回来
-    deleteFloorRef.current =
-      node.getBoundingClientRect().top - column.getBoundingClientRect().top + deleteBelowRef.current
-    deleteBelowRef.current = 0
-    applyHoldRef.current?.()
     const delta = node.getBoundingClientRect().top - el.getBoundingClientRect().top - anchor.top
     if (Math.abs(delta) > 0.5) {
       el.scrollTop += delta
       writtenTopRef.current = el.scrollTop
       lastTopRef.current = el.scrollTop
     }
-    // 底下撑着删除留下的空白时不贴底，否则会被拉到空白最底下
     followRef.current =
-      !deleteFloorRef.current && el.scrollHeight - el.scrollTop - el.clientHeight < STICKY_THRESHOLD
+      el.scrollHeight - el.scrollTop - el.clientHeight < STICKY_THRESHOLD
+    setJumpVisible(cutRef.current > 0 || el.scrollHeight - el.scrollTop - el.clientHeight > JUMP_THRESHOLD)
   })
 
   useEffect(closeSearchPanel, [session.id, lastMessageId])
@@ -1016,9 +915,9 @@ export const MessageList = ({
 
   return (
     <ScrollToBottomContext.Provider value={requestFollow}>
-      <div ref={containerRef} className={styles.container}>
-        <div ref={isMobile ? scrollMobileRef : undefined} className={styles.scroll}>
-          <div ref={columnRef} className={styles.column}>
+      <div ref={containerRef} data-ocean-list="" className={styles.container}>
+        <div ref={isMobile ? scrollMobileRef : undefined} data-ocean-scroll="" className={styles.scroll}>
+          <div ref={columnRef} data-ocean-column="" className={styles.column}>
             {start > 0 ? (
               <button className={styles.loadEarlier} type="button" onClick={loadEarlier}>
                 {t('loadEarlier')}

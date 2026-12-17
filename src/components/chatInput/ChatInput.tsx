@@ -1,3 +1,5 @@
+import { useComposerEdit } from './useComposerEdit.js'
+import { IconCloseOutline16 } from '../base/icons.js'
 import { useSmoothHeight } from '../../utils/smoothHeight.js'
 import clsx from 'clsx'
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -49,10 +51,13 @@ export const ChatInput = memo(function ChatInput({ sessionId }: { sessionId: str
 
 const Input = ({ sessionId }: { sessionId: string | null }) => {
   const t = useTranslate()
-  const draft = useDrafts((state) => state.drafts.get(sessionId) ?? EMPTY_DRAFT)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const { edit, finish, removeOriginal } = useComposerEdit(sessionId, textareaRef)
+  const draftKey = edit?.draftKey ?? sessionId
+  const draft = useDrafts((state) => state.drafts.get(draftKey) ?? EMPTY_DRAFT)
   const { text, attachments } = draft
-  const setText = (value: string) => setDraftText(sessionId, value)
-  const draftReady = useUploads((state) => prepareDraftMessage(draft, state.tasks) !== null)
+  const setText = (value: string) => setDraftText(draftKey, value)
+  const draftReady = useUploads((state) => prepareDraftMessage(draft, state.tasks, edit?.files.length) !== null)
   const streaming = useChatStore(
     (state) => sessionId !== null && Object.hasOwn(state.streaming, sessionId)
   )
@@ -81,7 +86,6 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       window.removeEventListener('focus', reset)
     }
   }, [])
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
   const textareaWrapperRef = useRef<HTMLDivElement>(null)
   const mirrorRef = useRef<HTMLDivElement>(null)
   // 打字换行、发送清空时输入框高度平滑变化
@@ -120,7 +124,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     if (accepted.length === 0) {
       return
     }
-    const error = addDraftFiles(sessionId, accepted, useSettings.getState().apiKey ?? '')
+    const error = addDraftFiles(draftKey, accepted, useSettings.getState().apiKey ?? '', edit?.files.length)
     if (error) {
       showToast(error)
     }
@@ -128,25 +132,25 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const retryFile = useCallback(
     (id: string) => {
       if (!useChatStore.getState().importingHistory && ensureApiKey()) {
-        retryDraftAttachment(sessionId, id, useSettings.getState().apiKey ?? '')
+        retryDraftAttachment(draftKey, id, useSettings.getState().apiKey ?? '')
       }
     },
-    [sessionId]
+    [draftKey]
   )
   const removeFile = useCallback(
     (id: string) => {
       if (!useChatStore.getState().importingHistory) {
-        removeDraftAttachment(sessionId, id)
+        removeDraftAttachment(draftKey, id)
       }
     },
-    [sessionId]
+    [draftKey]
   )
   const dragging = useFileDrop(acceptFiles)
 
   /** 转写结果插入到光标处，并把光标移到插入内容之后 */
   const voice = useVoiceInput((transcript) => {
     const textarea = textareaRef.current
-    const current = getDraft(sessionId).text
+    const current = getDraft(draftKey).text
     const start = textarea?.selectionStart ?? current.length
     const end = textarea?.selectionEnd ?? current.length
     setText(current.slice(0, start) + transcript + current.slice(end))
@@ -178,18 +182,19 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     if (
       useChatStore.getState().importingHistory ||
       voice.status !== 'idle' ||
-      !prepareDraftMessage(getDraft(sessionId), useUploads.getState().tasks)
+      !prepareDraftMessage(getDraft(draftKey), useUploads.getState().tasks, edit?.files.length)
     ) {
       return
     }
-    if (!imagesSupported && getDraft(sessionId).attachments.some((item) => item.isImage)) {
+    if (!imagesSupported && (edit?.files.some(file => file.isImage) || getDraft(draftKey).attachments.some((item) => item.isImage))) {
       showToast(t(proModel ? 'proNoImageTip' : 'modelNoImageTip'))
       return
     }
     // 文本与上传完成态由提交动作读取最新快照，不使用上一次渲染的草稿。
-    if (!ensureApiKey() || !sendMessage(sessionId)) {
+    if (!ensureApiKey() || !sendMessage(sessionId, edit)) {
       return
     }
+    if (edit) finish()
     haptic()
     if (apiSource !== 'deepseek') {
       rememberModel(model)
@@ -215,7 +220,22 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         }
       }}
     >
-      <DraftAttachments items={attachments} onRetry={retryFile} onRemove={removeFile} />
+      {edit && (
+        <div className="ocean-edit" role="status">
+          <span>{t('editMessage')}</span>
+          <button type="button" aria-label={t('cancel')} onClick={() => { cancelVoice(); finish() }}>
+            <IconCloseOutline16 />
+          </button>
+        </div>
+      )}
+      <DraftAttachments
+        items={edit ? [...edit.files.map(file => ({id:file.id, retained:true as const, file})), ...attachments] : attachments}
+        onRetry={retryFile}
+        onRemove={id => {
+          if (edit?.files.some(file => file.id === id)) removeOriginal(id)
+          else removeFile(id)
+        }}
+      />
       <div ref={textareaWrapperRef} className={styles.textareaWrapper}>
         <textarea
           ref={textareaRef}
@@ -236,6 +256,12 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
           }}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) {
+              return
+            }
+            if (edit && event.key === 'Escape') {
+              event.preventDefault()
+              cancelVoice()
+              finish()
               return
             }
             if (event.key !== 'Enter') {

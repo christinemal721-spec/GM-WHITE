@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { useIsMobile, useNoPageBounce } from '../../app/viewport.js'
 import { useTranslate } from '../../i18n/index.js'
 import type { Session } from '../../services/chat/types.js'
-import { IconDataOutline16 } from '../base/icons.js'
+import { newChat } from '../../services/chat/store.js'
+import { IconDataOutline16, IconNewChatOutline20 } from '../base/icons.js'
 import { ChatInput } from '../chatInput/ChatInput.js'
 import { MessageList } from '../messages/MessageList.js'
 import { RoundSelectBar } from '../messages/RoundSelectBar.js'
@@ -52,6 +53,11 @@ export const SessionView = ({
             <IconDataOutline16 />
             {t('contextManagerButton')}
           </button>
+          {!siderCollapsed && (
+            <button type="button" className="ocean-new" aria-label={t('newChat')} title={t('newChat')} onClick={newChat}>
+              <IconNewChatOutline20 />
+            </button>
+          )}
         </div>
       )}
       <MessageList
@@ -59,7 +65,7 @@ export const SessionView = ({
         session={session}
         streaming={streaming}
         footer={
-          <div ref={inputRef} className={styles.inputContainer}>
+          <div data-ocean-footer="" ref={inputRef} className={styles.inputContainer}>
             {selecting ? (
               <RoundSelectBar session={session} />
             ) : (

@@ -49,7 +49,6 @@ import { ApiEndpointField } from './ApiEndpointField.js'
 import { ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
 import styles from './Settings.module.css'
-import { playSendSound } from '../../utils/sound.js'
 import { haptic } from '../../utils/haptic.js'
 import {
   pickBackupTarget,
@@ -114,7 +113,7 @@ const SettingsContent = ({
       <Modal
         title={t('settings')}
         closable
-        motion="sheet"
+        motion="ocean" edgeDisabled={historyDelete.busy}
         className={styles.dialog}
         mainClassName={styles.dialogMain}
         onClose={() => {
@@ -543,9 +542,6 @@ const SoundEffectsSetting = () => {
           value={soundEffects}
           onChange={(next) => {
             setSoundEffects(next)
-            if (next) {
-              playSendSound()
-            }
           }}
         />
       }
@@ -722,7 +718,7 @@ const useSectionSwipe = (
     }
     const onStart = (event: TouchEvent) => {
       if (
-        event.touches.length !== 1 ||
+        event.touches.length !== 1 || event.touches[0].clientX <= 28 ||
         (event.target instanceof Element && event.target.closest('[data-no-sheet-drag]'))
       ) {
         drag = null

@@ -68,7 +68,7 @@ export const AboutPage = () => {
 
   return createPortal(
     <div
-      ref={pageRef}
+      ref={pageRef} data-ocean-page=""
       className={clsx(
         pageStyles.page,
         open && pageStyles.open,

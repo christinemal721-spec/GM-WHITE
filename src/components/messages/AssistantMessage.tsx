@@ -1,6 +1,6 @@
 import { useTranslate } from '../../i18n/index.js'
 import clsx from 'clsx'
-import { memo, useEffect } from 'react'
+import { memo } from 'react'
 import { IconRefreshOutline16, IconWarningOutline16 } from '../base/icons.js'
 import { describeReply } from '../../services/chat/describe.js'
 import { canContinueReply } from '../../services/chat/reply.js'
@@ -9,7 +9,6 @@ import { stopReadAloud } from '../../services/speech/readAloud.js'
 import type { AssistantMessage as AssistantMessageType } from '../../services/chat/types.js'
 import { openSettings } from '../settings/settingsDialogState.js'
 import { IconButton } from '../base/IconButton.js'
-import { startThinkingSound } from '../../utils/sound.js'
 import { Button } from '../base/Button.js'
 import { Markdown } from '../markdown/Markdown.js'
 import { SiteThumbnails } from '../search/SiteLogo.js'
@@ -67,9 +66,6 @@ export const AssistantMessage = memo(function AssistantMessage({
   const waiting =
     compacting || (streaming && view.steps.length === 0 && !view.answer && !message.thinking)
   const summaryEntry = `${message.id}-summary`
-  // 深度思考中：开始时一声轻鸣，之后随光点呼吸；正文开始输出就停
-  const deepThinking = streaming && !!message.thinking && !view.answer
-  useEffect(() => (deepThinking ? startThinkingSound() : undefined), [deepThinking])
   return (
     <div className={styles.message}>
       {refused ? null : (

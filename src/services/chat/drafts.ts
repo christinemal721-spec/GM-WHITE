@@ -60,12 +60,13 @@ const upload = (attachment: DraftAttachment, apiKey: string) => {
 export const addDraftFiles = (
   sessionId: string | null,
   files: File[],
-  apiKey: string
+  apiKey: string,
+  retainedCount = 0
 ): TranslationMessage | null => {
   if (files.length === 0) {
     return null
   }
-  const error = validateFiles(files, getDraft(sessionId).attachments.length)
+  const error = validateFiles(files, retainedCount + getDraft(sessionId).attachments.length)
   if (error) {
     return error
   }
@@ -93,9 +94,9 @@ export const retryDraftAttachment = (
 }
 
 /** 发送按钮和实际提交共用规则：有内容，且全部附件已上传成功。 */
-export const prepareDraftMessage = (draft: Draft, tasks: Record<string, UploadTask>) => {
+export const prepareDraftMessage = (draft: Draft, tasks: Record<string, UploadTask>, retainedCount = 0) => {
   const text = draft.text.trim()
-  if (!text && draft.attachments.length === 0) {
+  if (!text && !retainedCount && draft.attachments.length === 0) {
     return null
   }
   const files: (FileAttachment & { serverId: string; blob: Blob })[] = []

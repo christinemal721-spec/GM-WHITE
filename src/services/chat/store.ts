@@ -865,11 +865,16 @@ export const stopReply = (sessionId: string) => getStreamController(sessionId)?.
  * 提交指定会话的最新草稿；null 表示新建会话。
  * 同步接收成功才清空草稿，附件原件由会话接管；保存失败仍通过保存入口重试。
  */
-export const sendMessage = (targetSessionId: string | null) => {
+export const sendMessage = (
+  targetSessionId: string | null,
+  edit?: { id: string; draftKey: string; files: FileAttachment[] } | null
+) => {
+  if (edit && !targetSessionId) return false
+  const key = edit?.draftKey ?? targetSessionId
   if (get().importingHistory || !get().ready) {
     return false
   }
-  const prepared = prepareDraftMessage(getDraft(targetSessionId), useUploads.getState().tasks)
+  const prepared = prepareDraftMessage(getDraft(key), useUploads.getState().tasks, edit?.files.length)
   if (!prepared) {
     return false
   }
@@ -903,12 +908,16 @@ export const sendMessage = (targetSessionId: string | null) => {
   if (!current) {
     return false
   }
-  const history = getVisibleMessages(current)
+  const path = getVisibleMessages(current)
+  const index = edit ? path.findIndex(m => m.id === edit.id && m.role === 'user') : path.length
+  if (index < 0) return false
+  // An edit appends a sibling, keeping the original question and its descendants.
+  const history = path.slice(0, index)
   const question: UserMessage = {
     id: createId(),
     role: 'user',
     content: text,
-    files: files.map(({ id, serverId, name, size, isImage, mimeType }) => ({
+    files: [...(edit?.files ?? []), ...files.map(({ id, serverId, name, size, isImage, mimeType }) => ({
       id,
       serverId,
       // 草稿附件已上传成功，每张图片都在上传前检查过长边，超限的已缩小。
@@ -917,7 +926,7 @@ export const sendMessage = (targetSessionId: string | null) => {
       size,
       isImage,
       mimeType,
-    })),
+    }))],
     createdAt: now,
   }
   const reply = createReply()
@@ -932,7 +941,7 @@ export const sendMessage = (targetSessionId: string | null) => {
     ])
   }
   persist(sessionId)
-  clearSentDraft(targetSessionId)
+  clearSentDraft(key)
   void streamReply(sessionId, reply, { history, question })
   return true
 }
@@ -961,39 +970,6 @@ export const regenerateReply = (sessionId: string, messageId?: string) => {
   }))
   persist(sessionId)
   void streamReply(sessionId, reply, { history, question })
-}
-
-/** 编辑提问后新增同父版本，保留原文件；旧问题的所有回答与后续对话仍可切回。 */
-export const editMessage = (sessionId: string, messageId: string, content: string): boolean => {
-  if (get().importingHistory || deletingSessions.has(sessionId)) {
-    return false
-  }
-  const session = getSession(sessionId)
-  if (!session || getStreamController(sessionId)) {
-    return false
-  }
-  const path = getVisibleMessages(session)
-  const index = path.findIndex((message) => message.id === messageId)
-  const previous = path[index]
-  const text = content.trim()
-  if (previous?.role !== 'user' || (!text && previous.files.length === 0)) {
-    return false
-  }
-  const question: UserMessage = {
-    id: createId(),
-    role: 'user',
-    content: text,
-    files: previous.files,
-    createdAt: Date.now(),
-  }
-  const reply = createReply()
-  updateSession(sessionId, (s) => ({
-    ...appendBranch(s, path[index - 1]?.id ?? null, [question, reply]),
-    updatedAt: Date.now(),
-  }))
-  persist(sessionId)
-  void streamReply(sessionId, reply, { history: path.slice(0, index), question })
-  return true
 }
 
 export const selectMessageVersion = (sessionId: string, messageId: string) => {

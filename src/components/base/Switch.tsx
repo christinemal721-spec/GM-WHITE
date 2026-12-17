@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { playSwitchSound } from '../../utils/sound.js'
 import { haptic } from '../../utils/haptic.js'
 import './switch.css'
 
@@ -18,6 +19,7 @@ export function Switch({
     if (next !== value) {
       haptic()
       onChange(next)
+      playSwitchSound()
     }
   }
   const position = (x: number) =>

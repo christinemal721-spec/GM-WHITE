@@ -91,6 +91,7 @@ export const ContextPanel = ({ session, onClose }: { session: Session; onClose: 
   const t = useTranslate()
   const maskRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLElement>(null)
+  const topRef = useRef<HTMLButtonElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   useExitGhost(maskRef)
   useExitGhost(panelRef)
@@ -320,6 +321,20 @@ export const ContextPanel = ({ session, onClose }: { session: Session; onClose: 
             ?
           </button>
           <div className={styles.headSpacer} />
+          <button type="button" className="ocean-to-top" ref={topRef} hidden
+            aria-label={t('contextBackTop')} title={t('contextBackTop')}
+            onClick={() => {
+              const box = scrollRef.current
+              if (!box) return
+              const jump = windowed || matchMedia('(prefers-reduced-motion: reduce)').matches
+              box.scrollTo({ top: 0, behavior: jump ? 'instant' : 'smooth' })
+            }}>
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+              strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 3h12M10 17V7m-5 5 5-5 5 5" />
+            </svg>
+            <span>{t('contextBackTop')}</span>
+          </button>
           <button
             className={styles.close}
             type="button"
@@ -337,7 +352,12 @@ export const ContextPanel = ({ session, onClose }: { session: Session; onClose: 
           </button>
         </header>
 
-        <div ref={scrollRef} className={styles.scroll}>
+        <div ref={scrollRef} className={styles.scroll}
+          onScroll={(event) => {
+            const button = topRef.current
+            const hide = event.currentTarget.scrollTop < 100
+            if (button && button.hidden !== hide) button.hidden = hide
+          }}>
           {showHelp ? (
             <div className={styles.helpBox}>
               {(
@@ -508,6 +528,7 @@ export const ContextPanel = ({ session, onClose }: { session: Session; onClose: 
             <div className={styles.rangeHead}>
               <div className={styles.rangeTitle}>
                 <h3 className={styles.cardTitle}>{t('contextRangeTitle')}</h3>
+                <span className={styles.cardSub}>{t('contextRangeSub')}</span>
               </div>
               <button
                 type="button"
