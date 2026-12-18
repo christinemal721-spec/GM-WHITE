@@ -1,3 +1,4 @@
+import { AmbientSetting } from '../ambient/Ambient.js'
 import { useTheme } from '../../app/theme.js'
 import { Switch } from '../base/Switch.js'
 import {
@@ -155,6 +156,7 @@ const SettingsContent = ({
               <h3 className="wm-section">{t('uiAppearance')}</h3>
               <ThemeSetting />
               <PaletteSetting />
+              <AmbientSetting />
               <LocaleSetting />
               <FontSizeSetting />
               <h3 className="wm-section">{t('uiChat')}</h3>

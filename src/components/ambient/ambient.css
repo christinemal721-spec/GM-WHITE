@@ -1,0 +1,112 @@
+.gm-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent 4%, black 21%, black 67%, transparent 97%);
+  transition: opacity 0.24s;
+}
+body .gm-scene ~ [data-ocean-home] {
+  background: transparent;
+}
+.gm-entry,
+.gm-options button,
+.gm-options label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  background: transparent;
+  min-height: 48px;
+  padding: 0;
+}
+.gm-entry {
+  margin: 8px 0;
+}
+.gm-entry span,
+.gm-options span,
+.gm-options select {
+  margin-left: auto;
+  color: var(--dsw-alias-label-secondary);
+}
+.gm-options {
+  display: grid;
+  gap: 8px;
+  padding: 4px 4px 18px;
+}
+.gm-options button {
+  border-radius: 15px;
+  padding: 6px 14px 6px 6px;
+  cursor: pointer;
+}
+.gm-options button[aria-pressed='true'] {
+  background: var(--ocean-pane);
+  box-shadow: inset 0 0 0 1px var(--ocean-line);
+}
+.gm-options i {
+  width: 35%;
+  height: 52px;
+  border-radius: 11px;
+  background: var(--sea-mist);
+  position: relative;
+  overflow: hidden;
+}
+.gm-options [data-look='1'] {
+  background: linear-gradient(
+    150deg,
+    #050815 18%,
+    #29345b 43%,
+    #afa3c1 51%,
+    #334971 57%,
+    #091121 80%
+  );
+}
+.gm-options [data-look='2'] {
+  background: linear-gradient(#68afdf, #cee6f6 60%, #a4bac1);
+}
+.gm-options i:not([data-look='0'])::after {
+  content: '';
+  position: absolute;
+  inset: -40px;
+  background:
+    radial-gradient(white 0.7px, transparent 1px) 0 0/19px 23px,
+    radial-gradient(#fff9 0.5px, transparent 1px) 0 0/13px 11px;
+  animation: gm-drift 12s linear infinite alternate;
+}
+.gm-options i[data-look='2']::after {
+  background:
+    radial-gradient(ellipse at 60% 50%, #fffe, transparent 38%),
+    radial-gradient(ellipse at 20% 36%, white, transparent 29%);
+}
+@keyframes gm-drift {
+  to {
+    transform: translate(27px, 14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gm-options i::after {
+    animation: none !important;
+  }
+}
+.gm-options select {
+  font: inherit;
+  background: var(--dsw-alias-bg-base);
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--ocean-line);
+}
+.gm-options input {
+  flex: 1;
+  min-width: 0;
+}
+.gm-options small {
+  line-height: 1.6;
+  color: var(--dsw-alias-label-secondary);
+}
+.gm-options a {
+  color: inherit;
+}
