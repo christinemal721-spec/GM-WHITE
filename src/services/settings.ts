@@ -13,7 +13,7 @@ export type ThemePreference = 'light' | 'dark' | 'system'
 export type FontSize = 'xsmall' | 'small' | 'standard' | 'large' | 'xlarge'
 
 export type ApiProtocol = 'deepseek' | 'openai'
-export type ApiSource = 'deepseek' | 'siliconflow' | 'openrouter' | 'custom'
+export type ApiSource = 'deepseek' | 'siliconflow' | 'openrouter' | 'ark' | 'custom'
 
 const FONT_SIZES: FontSize[] = ['xsmall', 'small', 'standard', 'large', 'xlarge']
 
@@ -21,6 +21,7 @@ const DEEPSEEK_API_BASE = __API_ORIGIN__
 const PROVIDER_BASES = {
   siliconflow: 'https://api.siliconflow.cn/v1',
   openrouter: 'https://openrouter.ai/api/v1',
+  ark: 'https://ark.cn-beijing.volces.com/api/v3',
 } as const
 const DEFAULT_MODEL = 'deepseek-flash'
 
@@ -55,6 +56,8 @@ const KEYS = {
   apiSource: 'gmwhite:api-source',
   apiBaseUrl: 'gmwhite:api-base-url',
   model: 'gmwhite:model',
+  arkModel: 'gmwhite:ark-model',
+  arkApiKey: 'gmwhite:ark-api-key',
   locale: 'gmwhite:locale',
   location: 'gmwhite:location',
   palette: 'gmwhite:palette',
@@ -162,7 +165,7 @@ const normalizedBase = (raw: string) => {
 const initialApiBaseUrl = (): string => read(KEYS.apiBaseUrl) ?? ''
 
 const initialApiSource = (saved: string | null): ApiSource => {
-  if (saved === 'deepseek' || saved === 'siliconflow' || saved === 'openrouter' || saved === 'custom') {
+  if (saved === 'deepseek' || saved === 'siliconflow' || saved === 'openrouter' || saved === 'ark' || saved === 'custom') {
     return saved
   }
   const base = normalizedBase(read(KEYS.apiBaseUrl) ?? '')
@@ -192,7 +195,7 @@ export const useSettings = create<Settings>(() => {
     }
   }
   return {
-    apiKey: read(KEYS.apiKey),
+    apiKey: read(apiSource === 'ark' ? KEYS.arkApiKey : KEYS.apiKey),
     apiSource,
     apiBaseUrl,
     model:
@@ -200,7 +203,7 @@ export const useSettings = create<Settings>(() => {
         ? initialModel() === 'deepseek-v4-pro'
           ? 'deepseek-v4-pro'
           : DEFAULT_MODEL
-        : initialModel(),
+        : apiSource === 'ark' ? read(KEYS.arkModel)?.trim() ?? '' : initialModel(),
     locale: initialLocale(),
     location: initialLocation(),
     palette: initialPalette(),
@@ -313,19 +316,22 @@ export const setAutoCollapseThinking = (autoCollapseThinking: boolean) => {
 }
 
 export const setApiKey = (apiKey: string | null) => {
-  write(KEYS.apiKey, apiKey)
+  write(useSettings.getState().apiSource === 'ark' ? KEYS.arkApiKey : KEYS.apiKey, apiKey)
   useSettings.setState({ apiKey })
 }
 
 export const setApiSource = (apiSource: ApiSource) => {
+  const previous = useSettings.getState()
+  if (previous.apiSource === apiSource) return
+  const model = apiSource === 'ark'
+    ? read(KEYS.arkModel)?.trim() ?? ''
+    : previous.apiSource === 'ark' ? initialModel() : previous.model
+  // Clear the old credential and never apply it to a different endpoint.
+  setApiKey(null)
   write(KEYS.apiSource, apiSource)
-  useSettings.setState({ apiSource })
-  // DeepSeek 官方只接受 Pro / Flash 两档；从其他来源切过来时重置为 Flash
-  if (apiSource === 'deepseek') {
-    const current = useSettings.getState().model
-    if (current !== 'deepseek-v4-pro' && current !== DEFAULT_MODEL) {
-      setModel(DEFAULT_MODEL)
-    }
+  useSettings.setState({ apiSource, model })
+  if (apiSource === 'deepseek' && model !== 'deepseek-v4-pro' && model !== DEFAULT_MODEL) {
+    setModel(DEFAULT_MODEL)
   }
 }
 
@@ -335,7 +341,7 @@ export const setApiBaseUrl = (apiBaseUrl: string) => {
 }
 
 export const setModel = (model: string) => {
-  write(KEYS.model, model)
+  write(useSettings.getState().apiSource === 'ark' ? KEYS.arkModel : KEYS.model, model)
   useSettings.setState({ model })
 }
 

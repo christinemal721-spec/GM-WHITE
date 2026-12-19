@@ -69,7 +69,7 @@ const resolveRecordedModel = (
   recorded: string | null | undefined,
   settings = useSettings.getState()
 ): ChatModel => {
-  if (!recorded) {
+  if (!recorded || settings.apiSource === 'ark') {
     return settings.model
   }
   if (
@@ -1573,6 +1573,9 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         preparing = false
         // 附件就绪后获取本轮信息；续写沿用原回答快照，重新生成的快照独立保存。
         const requestModel = resolveRecordedModel(initial.model, settings)
+        if (settings.apiSource === 'ark' && !requestModel.trim()) {
+          throw new ApiError('protocol', { key: 'settingsArkModelRequired' })
+        }
         // Pro 不支持 latest_reminder 扩展角色，也不支持服务端工具和自动标题
         const proModel = !openAi && requestModel === 'deepseek-v4-pro'
         // OpenAI 兼容来源无法从接口拿到视觉能力；按模型名判断，纯文本模型直接跳过图片

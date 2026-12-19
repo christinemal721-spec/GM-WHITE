@@ -22,6 +22,7 @@ type ApiKeyEditor = ReturnType<typeof useApiKeyEditor>
 export const ApiKeyField = ({ editor }: { editor: ApiKeyEditor }) => {
   const t = useTranslate()
   const isMobile = useIsMobile()
+  const ark = useSettings((state) => state.apiSource === 'ark')
   const { apiKey, editing, setEditing, form, showInput } = editor
 
   return (
@@ -63,6 +64,7 @@ export const ApiKeyField = ({ editor }: { editor: ApiKeyEditor }) => {
             />
           </div>
         )}
+        {ark && <div className={styles.description}>{t('settingsArkKeyHelp')}</div>}
         {showInput && form.error ? <div className={styles.error}>{form.error}</div> : null}
         {showInput ? (
           // 输入框正下方固定一个「确认」，没输入时置灰；修改已保存的 Key 时可取消

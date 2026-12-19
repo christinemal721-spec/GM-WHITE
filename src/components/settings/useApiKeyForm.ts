@@ -39,10 +39,12 @@ export const useApiKeyForm = (onSaved?: () => void) => {
     setVerifying(true)
     setFailure(null)
     try {
-      await verifyApiKey(apiKey)
+      // Ark's authenticated model endpoint is not browser-accessible from WHITE.
+      // Saving locally is not verification; only a chat sent by the user can validate it.
+      if (apiSource !== 'ark') await verifyApiKey(apiKey)
       if (!isCurrent()) return
       setApiKey(apiKey)
-      void useModels.getState().load(true)
+      if (apiSource !== 'ark') void useModels.getState().load(true)
       setValue('')
       onSaved?.()
     } catch (e) {

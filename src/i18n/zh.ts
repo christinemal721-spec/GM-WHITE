@@ -268,6 +268,12 @@ export const zh = {
   settingsApiSourceDeepseek: 'DeepSeek API（官方）',
   settingsApiSourceSiliconflow: '硅基流动',
   settingsApiSourceOpenRouter: 'OpenRouter',
+  settingsApiSourceArk: '火山方舟（按量 · 实验）',
+  settingsArkModel: '模型 ID / 接入点 ID',
+  settingsArkModelPlaceholder: '例如 doubao-… 或 ep-…',
+  settingsArkModelHelp: '从方舟控制台复制已开通模型的 ID，或填写推理接入点 ID。浏览器不自动拉取模型列表。',
+  settingsArkKeyHelp: '此来源只在本机保存 Key，不预先验证。请用按量 API Key；发送第一条消息后才能确认连通。',
+  settingsArkModelRequired: '请先填写火山方舟的模型 ID 或接入点 ID。',
   settingsApiSourceCustom: '其他（自行填写地址）',
   settingsApiSourceSwitchTitle: '切换 API 来源',
   settingsApiSourceSwitchDescription:

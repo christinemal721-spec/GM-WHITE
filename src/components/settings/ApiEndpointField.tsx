@@ -5,7 +5,7 @@ import { modelDisplayName } from '../../services/modelGroups.js'
 import {
   resolveApiBase,
   setApiBaseUrl,
-  setApiKey,
+  setModel,
   setApiSource,
   useSettings,
   type ApiSource,
@@ -36,6 +36,7 @@ export const ApiEndpointField = ({
     { value: 'deepseek', label: t('settingsApiSourceDeepseek') },
     { value: 'siliconflow', label: t('settingsApiSourceSiliconflow') },
     { value: 'openrouter', label: t('settingsApiSourceOpenRouter') },
+    { value: 'ark', label: t('settingsApiSourceArk') },
     { value: 'custom', label: t('settingsApiSourceCustom') },
   ] satisfies { value: ApiSource; label: string }[]
   const sourceLabel = (value: ApiSource) => options.find((o) => o.value === value)!.label
@@ -48,7 +49,6 @@ export const ApiEndpointField = ({
     setPendingSource(null)
     setPickerOpen(false)
     // 不同来源的 Key 不通用：切换后必须重新输入
-    setApiKey(null)
     setApiSource(next)
     useModels.setState({ ids: [], loading: false, error: null, loadedKey: '' })
     onSourceSwitched?.()
@@ -57,7 +57,7 @@ export const ApiEndpointField = ({
   // Custom URL edits reload on blur, never on every keystroke.
   useEffect(() => {
     if (
-      source !== 'deepseek' &&
+      source !== 'deepseek' && source !== 'ark' &&
       apiKey &&
       (source !== 'custom' || useSettings.getState().apiBaseUrl.trim())
     ) {
@@ -155,13 +155,30 @@ export const ApiEndpointField = ({
             <div className={styles.description}>
               {t('settingsDeepseekFixedModel', { model: modelDisplayName(model) })}
             </div>
+          ) : source === 'ark' ? (
+            <>
+              <label className={styles.label} htmlFor="ark-model-id">{t('settingsArkModel')}</label>
+              <div className={styles.apiKeyInput}>
+                <input
+                  id="ark-model-id"
+                  value={model}
+                  type="text"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder={t('settingsArkModelPlaceholder')}
+                  onChange={(event) => setModel(event.target.value.trim())}
+                />
+              </div>
+              <div className={styles.description}>{t('settingsArkModelHelp')}</div>
+            </>
           ) : source === 'custom' ? (
             modelField
           ) : null}
         </div>
       </div>
       {keyField}
-      {source !== 'deepseek' && source !== 'custom' ? (
+      {source !== 'deepseek' && source !== 'custom' && source !== 'ark' ? (
         <div className={styles.cell}>
           <div className={styles.apiKey}>{modelField}</div>
         </div>

@@ -6,6 +6,7 @@ import { useTranslate } from '../../i18n/index.js'
 import { haptic } from '../../utils/haptic.js'
 import { showToast } from '../base/toastState.js'
 import { ModelPicker } from '../settings/ModelPicker.js'
+import { openSettings } from '../settings/settingsDialogState.js'
 import { ModelMark } from '../settings/ModelMark.js'
 
 export const ModelControl = memo(function ModelControl() {
@@ -13,6 +14,19 @@ export const ModelControl = memo(function ModelControl() {
   const model = useSettings((s) => s.model)
   const source = useSettings((s) => s.apiSource)
   const [anchor, open] = useState<HTMLElement>()
+  if (source === 'ark') {
+    return (
+      <button
+        type="button"
+        className="wm-trigger"
+        aria-label={t('settingsArkModel')}
+        title={model || t('settingsArkModel')}
+        onClick={() => openSettings('data')}
+      >
+        <ModelMark vendor="ark" />
+      </button>
+    )
+  }
   if (source !== 'deepseek') {
     const label = modelDisplayName(model, source === 'siliconflow')
     return (

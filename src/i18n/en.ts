@@ -273,6 +273,12 @@ export const en = {
   settingsApiSourceDeepseek: 'DeepSeek API (official)',
   settingsApiSourceSiliconflow: 'SiliconFlow',
   settingsApiSourceOpenRouter: 'OpenRouter',
+  settingsApiSourceArk: 'Volcano Ark (pay-as-you-go · experimental)',
+  settingsArkModel: 'Model ID / Endpoint ID',
+  settingsArkModelPlaceholder: 'For example, doubao-… or ep-…',
+  settingsArkModelHelp: 'Copy an enabled model ID or inference endpoint ID from the Ark console. The browser does not fetch the model catalog.',
+  settingsArkKeyHelp: 'The key is saved on this device without pre-verification. Use a pay-as-you-go key and send a message to verify connectivity.',
+  settingsArkModelRequired: 'Enter an Ark model ID or endpoint ID first.',
   settingsApiSourceCustom: 'Other (enter a URL)',
   settingsApiSourceSwitchTitle: 'Switch API source',
   settingsApiSourceSwitchDescription:
