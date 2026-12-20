@@ -91,7 +91,7 @@ export function Background() {
     document.body.toggleAttribute('data-gm-photo', !!url && image > 0)
   }, [bubble, input, image, url])
   return url && image > 0 ? (
-    <img alt="" className="gm-photo" src={url} style={{ opacity: image / 100 }} />
+    <img alt="" className="gm-photo gm-chat-photo" src={url} style={{ opacity: image / 100 }} />
   ) : null
 }
 export function Appearance({ children }: { children: ReactNode }) {

@@ -6,8 +6,30 @@
   object-fit: cover;
   pointer-events: none;
 }
+.gm-chat-photo {
+  bottom: auto;
+  height: max(100%, var(--gm-photo-height, 100%));
+}
 body[data-gm-photo] [data-ocean-home] {
   background: transparent;
+}
+/* Let the same photo continue behind the title without showing scrolling text. */
+body[data-gm-photo] [data-conversation] > [data-chat-header]::before {
+  inset: 0 0 -12px;
+  background: linear-gradient(
+    color-mix(in srgb, var(--dsw-alias-bg-base) 56%, transparent),
+    color-mix(in srgb, var(--dsw-alias-bg-base) 44%, transparent) 68%,
+    transparent
+  );
+}
+body[data-gm-photo] [data-chat-header] ~ [data-ocean-list] {
+  clip-path: inset(calc(var(--ocean-top) - 4px) 0 0);
+}
+@media (prefers-reduced-transparency: reduce) {
+  body[data-gm-photo] [data-conversation] > [data-chat-header]::before {
+    inset: 0;
+    background: var(--dsw-alias-bg-base);
+  }
 }
 body[data-gm-photo] [data-ocean-footer]::before {
   background: none;
