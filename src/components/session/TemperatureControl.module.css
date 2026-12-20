@@ -6,7 +6,8 @@
 .mobile {
   margin: 0;
 }
-.trigger {
+.control .trigger {
+  border-radius: 12px;
   color: var(--dsw-alias-label-primary);
 }
 .control .trigger svg[data-glyph] {
@@ -19,7 +20,8 @@ body [data-chat-header] :global(.ocean-tools) > button {
   width: 40px;
   height: 44px;
 }
-.trigger[aria-expanded='true'] {
+.control .trigger:active,
+.control .trigger[aria-expanded='true']:not(:disabled) {
   background: var(--dsw-specific-selector);
   color: var(--white-accent);
 }
