@@ -1,3 +1,4 @@
+import { manualModel } from '../settings.js'
 import { rejectedFiles, remoteSnapshot } from './fileRecovery.js'
 import { backupsPaused, checkStorage } from '../storageHealth.js'
 import { create } from 'zustand'
@@ -69,7 +70,7 @@ const resolveRecordedModel = (
   recorded: string | null | undefined,
   settings = useSettings.getState()
 ): ChatModel => {
-  if (!recorded || settings.apiSource === 'ark') {
+  if (!recorded || manualModel(settings.apiSource)) {
     return settings.model
   }
   if (
@@ -1573,7 +1574,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         preparing = false
         // 附件就绪后获取本轮信息；续写沿用原回答快照，重新生成的快照独立保存。
         const requestModel = resolveRecordedModel(initial.model, settings)
-        if (settings.apiSource === 'ark' && !requestModel.trim()) {
+        if (manualModel(settings.apiSource) && !requestModel.trim()) {
           throw new ApiError('protocol', { key: 'settingsArkModelRequired' })
         }
         // Pro 不支持 latest_reminder 扩展角色，也不支持服务端工具和自动标题

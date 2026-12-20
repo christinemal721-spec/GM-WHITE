@@ -29,6 +29,11 @@
         --haze:#9cb8c6; --depth:#335b5e; --action:#315d65;
         --highlight:#a7cfdd; --edition:"N O R D I C";
       }
+      :root[data-palette="ember"], [data-swatch="ember"] {
+        --paper:#fff4ea; --night:#261614; --mist:#ffead8;
+        --haze:#ffb66d; --depth:#ef7938; --action:#a34219;
+        --highlight:#ffb66d; --edition:"E M B E R";
+      }
       [data-swatch="ocean"] {
         --mist:#edf4ff; --haze:#80add3; --depth:#244a73; --night:#07111f;
       }
@@ -47,7 +52,7 @@
         try {
           pref = localStorage.getItem('gmwhite:theme-preference')
           var saved = localStorage.getItem('gmwhite:palette')
-          if (['seoul','silver','nordic'].indexOf(saved) >= 0) palette = saved
+          if (['seoul','silver','nordic','ember'].indexOf(saved) >= 0) palette = saved
         } catch (e) {}
         var dark =
           pref === 'dark' ||

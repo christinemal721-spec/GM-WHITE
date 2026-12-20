@@ -1,3 +1,4 @@
+import { manualModel } from '../../services/settings.js'
 import { useComposerEdit } from './useComposerEdit.js'
 import { IconCloseOutline16 } from '../base/icons.js'
 import { useSmoothHeight } from '../../utils/smoothHeight.js'
@@ -190,7 +191,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       showToast(t(proModel ? 'proNoImageTip' : 'modelNoImageTip'))
       return
     }
-    if (useSettings.getState().apiSource === 'ark' && !useSettings.getState().model.trim()) {
+    if (manualModel(useSettings.getState().apiSource) && !useSettings.getState().model.trim()) {
       showToast(t('settingsArkModelRequired'))
       openSettings('data')
       return

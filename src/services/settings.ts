@@ -5,7 +5,7 @@ import { normalizeLocation, type UserLocation } from './location.js'
 export type Locale = 'zh-CN' | 'en-US'
 
 /** 主题偏好；默认跟随系统 */
-export const palettes = ['ocean', 'seoul', 'silver', 'nordic'] as const
+export const palettes = ['ocean', 'seoul', 'silver', 'nordic', 'ember'] as const
 export type Palette = (typeof palettes)[number]
 export type ThemePreference = 'light' | 'dark' | 'system'
 
@@ -13,7 +13,7 @@ export type ThemePreference = 'light' | 'dark' | 'system'
 export type FontSize = 'xsmall' | 'small' | 'standard' | 'large' | 'xlarge'
 
 export type ApiProtocol = 'deepseek' | 'openai'
-export type ApiSource = 'deepseek' | 'siliconflow' | 'openrouter' | 'ark' | 'custom'
+export type ApiSource = 'deepseek' | 'siliconflow' | 'openrouter' | 'ark' | 'dashscope' | 'tencent' | 'custom'
 
 const FONT_SIZES: FontSize[] = ['xsmall', 'small', 'standard', 'large', 'xlarge']
 
@@ -21,6 +21,8 @@ const DEEPSEEK_API_BASE = __API_ORIGIN__
 const PROVIDER_BASES = {
   siliconflow: 'https://api.siliconflow.cn/v1',
   openrouter: 'https://openrouter.ai/api/v1',
+  dashscope: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+  tencent: 'https://tokenhub.tencentmaas.com/v1',
   ark: 'https://ark.cn-beijing.volces.com/api/v3',
 } as const
 const DEFAULT_MODEL = 'deepseek-flash'
@@ -56,8 +58,6 @@ const KEYS = {
   apiSource: 'gmwhite:api-source',
   apiBaseUrl: 'gmwhite:api-base-url',
   model: 'gmwhite:model',
-  arkModel: 'gmwhite:ark-model',
-  arkApiKey: 'gmwhite:ark-api-key',
   locale: 'gmwhite:locale',
   location: 'gmwhite:location',
   palette: 'gmwhite:palette',
@@ -162,10 +162,15 @@ const normalizedBase = (raw: string) => {
   return (/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`).replace(/\/+$/, '')
 }
 
+export const manualModel = (source: ApiSource) =>
+  source === 'ark' || source === 'dashscope' || source === 'tencent'
+const keySlot = (source: ApiSource) => manualModel(source) ? 'gmwhite:' + source + '-api-key' : KEYS.apiKey
+const modelSlot = (source: ApiSource) => manualModel(source) ? 'gmwhite:' + source + '-model' : KEYS.model
+
 const initialApiBaseUrl = (): string => read(KEYS.apiBaseUrl) ?? ''
 
 const initialApiSource = (saved: string | null): ApiSource => {
-  if (saved === 'deepseek' || saved === 'siliconflow' || saved === 'openrouter' || saved === 'ark' || saved === 'custom') {
+  if (saved === 'deepseek' || saved === 'siliconflow' || saved === 'openrouter' || saved === 'ark' || saved === 'dashscope' || saved === 'tencent' || saved === 'custom') {
     return saved
   }
   const base = normalizedBase(read(KEYS.apiBaseUrl) ?? '')
@@ -195,7 +200,7 @@ export const useSettings = create<Settings>(() => {
     }
   }
   return {
-    apiKey: read(apiSource === 'ark' ? KEYS.arkApiKey : KEYS.apiKey),
+    apiKey: read(keySlot(apiSource)),
     apiSource,
     apiBaseUrl,
     model:
@@ -203,7 +208,7 @@ export const useSettings = create<Settings>(() => {
         ? initialModel() === 'deepseek-v4-pro'
           ? 'deepseek-v4-pro'
           : DEFAULT_MODEL
-        : apiSource === 'ark' ? read(KEYS.arkModel)?.trim() ?? '' : initialModel(),
+        : manualModel(apiSource) ? read(modelSlot(apiSource))?.trim() ?? '' : initialModel(),
     locale: initialLocale(),
     location: initialLocation(),
     palette: initialPalette(),
@@ -316,16 +321,16 @@ export const setAutoCollapseThinking = (autoCollapseThinking: boolean) => {
 }
 
 export const setApiKey = (apiKey: string | null) => {
-  write(useSettings.getState().apiSource === 'ark' ? KEYS.arkApiKey : KEYS.apiKey, apiKey)
+  write(keySlot(useSettings.getState().apiSource), apiKey)
   useSettings.setState({ apiKey })
 }
 
 export const setApiSource = (apiSource: ApiSource) => {
   const previous = useSettings.getState()
   if (previous.apiSource === apiSource) return
-  const model = apiSource === 'ark'
-    ? read(KEYS.arkModel)?.trim() ?? ''
-    : previous.apiSource === 'ark' ? initialModel() : previous.model
+  const model = manualModel(apiSource)
+    ? read(modelSlot(apiSource))?.trim() ?? ''
+    : manualModel(previous.apiSource) ? initialModel() : previous.model
   // Clear the old credential and never apply it to a different endpoint.
   setApiKey(null)
   write(KEYS.apiSource, apiSource)
@@ -341,7 +346,7 @@ export const setApiBaseUrl = (apiBaseUrl: string) => {
 }
 
 export const setModel = (model: string) => {
-  write(useSettings.getState().apiSource === 'ark' ? KEYS.arkModel : KEYS.model, model)
+  write(modelSlot(useSettings.getState().apiSource), model)
   useSettings.setState({ model })
 }
 

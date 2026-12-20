@@ -1,4 +1,4 @@
-import { AmbientSetting } from '../ambient/Ambient.js'
+import { Appearance } from './Appearance.js'
 import { useTheme } from '../../app/theme.js'
 import { Switch } from '../base/Switch.js'
 import {
@@ -89,22 +89,22 @@ const SettingsContent = ({
   const t = useTranslate()
   // 打开时按调用方指定的分组选中，之后在弹窗内切换
   const [section, setSectionState] = useState(() => useSettingsDialog.getState().section)
-  // 切换方向：决定新内容从哪边滑进来（点导航和左右滑动都一样）
+  // 点击原位淡入，滑动时跟随手势方向
   const [direction, setDirection] = useState<'left' | 'right' | null>(null)
   const sectionIndex = sections.findIndex((item) => item.value === section)
-  const setSection = (next: SettingsSection) => {
+  const setSection = (next: SettingsSection, swipe = false) => {
     const to = sections.findIndex((item) => item.value === next)
     if (to === sectionIndex) {
       return
     }
-    setDirection(to > sectionIndex ? 'left' : 'right')
+    setDirection(swipe ? (to > sectionIndex ? 'left' : 'right') : null)
     setSectionState(next)
   }
   const panelRef = useRef<HTMLDivElement>(null)
   useSectionSwipe(panelRef, sectionIndex, (step) => {
     const next = sections[sectionIndex + step]
     if (next) {
-      setSection(next.value)
+      setSection(next.value, true)
     }
   })
   const apiSource = useSettings((state) => state.apiSource)
@@ -148,6 +148,7 @@ const SettingsContent = ({
           key={section}
           ref={panelRef}
           role="tabpanel"
+          data-section={section}
           data-motion={direction ? `slide-${direction}` : 'fade'}
           className={styles.content}
         >
@@ -156,7 +157,6 @@ const SettingsContent = ({
               <h3 className="wm-section">{t('uiAppearance')}</h3>
               <ThemeSetting />
               <PaletteSetting />
-              <AmbientSetting />
               <LocaleSetting />
               <FontSizeSetting />
               <h3 className="wm-section">{t('uiChat')}</h3>
@@ -399,22 +399,23 @@ const FontSizeSetting = () => {
   const index = options.indexOf(size)
   return (
     <div className={styles.cell}>
-      <label className="pref-size">
-        {t('settingsFontSize')}
-        <span>{labels[index]}</span>
-        <input
-          type="range"
-          data-no-sheet-drag
-          aria-label={t('settingsFontSize')}
-          min={0}
-          max={4}
-          step={1}
-          value={index}
-          aria-valuetext={labels[index]}
-          onChange={(e) => setFontSize(options[Number(e.target.value)])}
-        />
-      </label>
-      <div className="pref-preview">{t('fontPreview')}</div>
+      <Appearance>
+        <label className="pref-size">
+          {t('settingsFontSize')}
+          <span>{labels[index]}</span>
+          <input
+            type="range"
+            data-no-sheet-drag
+            aria-label={t('settingsFontSize')}
+            min={0}
+            max={4}
+            step={1}
+            value={index}
+            aria-valuetext={labels[index]}
+            onChange={(e) => setFontSize(options[Number(e.target.value)])}
+          />
+        </label>
+      </Appearance>
     </div>
   )
 }
