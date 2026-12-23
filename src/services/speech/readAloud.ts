@@ -1,8 +1,9 @@
+import type {CallOutput} from './callOutput.js'
 import { create } from 'zustand'
 import type { TranslationMessage } from '../../i18n/index.js'
 import { ApiError } from '../api/client.js'
 import { classifyApiError } from '../api/errors.js'
-import { synthesize, TTS_SAMPLE_RATE } from '../api/speech.js'
+import { synthesize, TTS_SAMPLE_RATE, UnsupportedSpeech } from '../api/speech.js'
 import { useSettings } from '../settings.js'
 
 /**
@@ -80,7 +81,8 @@ export const describeReadAloudError = (error: unknown): TranslationMessage | str
 export const toggleReadAloud = (
   messageId: string,
   text: string,
-  onError: (error: unknown) => void
+  onError: (error: unknown) => void,
+  callOutput?: CallOutput
 ) => {
   const reading = useReadAloud.getState().messageId
   stopReadAloud()
@@ -99,6 +101,12 @@ export const toggleReadAloud = (
     let lastSource: AudioBufferSourceNode | null = null
     let rest = new Uint8Array(0)
     try {
+      if (context.state === 'suspended') {
+        await context.resume()
+      }
+      if (controller.signal.aborted) {return}
+      if (callOutput) {await callOutput.attach(context)}
+      if (controller.signal.aborted) {return}
       const stream = await synthesize(apiKey ?? '', text, ttsVoice, controller.signal)
       const reader = stream.getReader()
       controller.signal.addEventListener('abort', () => void reader.cancel().catch(() => {}))
@@ -128,6 +136,9 @@ export const toggleReadAloud = (
         if (useReadAloud.getState().status === 'loading') {
           useReadAloud.setState({ status: 'playing' })
         }
+      }
+      if (!lastSource && !controller.signal.aborted) {
+        throw new UnsupportedSpeech('No speech audio received')
       }
       if (lastSource && nextTime > context.currentTime) {
         lastSource.onended = () => finish(controller)

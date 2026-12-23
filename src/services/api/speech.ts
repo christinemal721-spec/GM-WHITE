@@ -14,6 +14,8 @@ export type TtsVoice = 'stella' | 'tide'
 /** TTS 输出的裸 PCM 参数：24kHz、单声道、16-bit 小端 */
 export const TTS_SAMPLE_RATE = 24000
 
+export class UnsupportedSpeech extends Error {}
+
 /** 语音识别：audio 为 WAV（单声道 16-bit PCM）或 Ogg Opus，时长不超过 120 秒、大小不超过 8 MiB */
 export const transcribe = async (
   apiKey: string,
@@ -59,6 +61,11 @@ export const synthesize = async (
     body: JSON.stringify({ text, voice_id: voice, format: 'pcm', filter_markdown: true }),
     signal,
   })
+  const type=response.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
+  if (type && (type.startsWith('text/') || type.includes('json') || type.includes('xml'))) {
+    void response.body?.cancel().catch(()=>{})
+    throw new UnsupportedSpeech('Expected a PCM stream')
+  }
   if (!response.body) {
     throw new ApiError('protocol', await response.text())
   }

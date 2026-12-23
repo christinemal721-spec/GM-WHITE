@@ -1,3 +1,5 @@
+import {groupCalls} from '../../services/chat/callRecord.js'
+import {CallCard} from './CallCard.js'
 import clsx from 'clsx'
 import {
   memo,
@@ -257,6 +259,8 @@ export const MessageList = ({
   // 从历史搜索跳进来：把目标消息之前留几条也一起渲染出来
   const jumpTarget = useChatStore((state) => state.jumpTarget)
   const target = jumpTarget?.sessionId === session.id ? jumpTarget : null
+  const [jumped,setJumped]=useState<string>()
+  useLayoutEffect(()=>{if(target)setJumped(target.messageId)},[target])
   const targetIndex = target ? messages.findIndex((message) => message.id === target.messageId) : -1
   // 跳得很远时只画目标附近：前面 JUMP_CONTEXT 条，后面一页；往下滑再接着加载更新的，回到底部时回到最新
   const farJump = targetIndex >= 0 && messages.length - targetIndex > JUMP_WINDOW_FROM
@@ -888,6 +892,10 @@ export const MessageList = ({
   const lastIndex = messages.length - 1
   const seen = seenRef.current?.sessionId === session.id ? seenRef.current.ids : null
   const uploadRetryId = getUploadRetryId(messages, streaming)
+  const grouped= !selecting && session.calls?.length ? groupCalls(session.calls,messages,target?.messageId??jumped) : null
+  const cardsAt=(anchor:string|null)=>grouped?.cards.get(anchor)?.map(call=>
+    <CallCard key={call.id} call={call} visible={grouped.visible}/>
+  )
 
   return (
     <ScrollToBottomContext.Provider value={requestFollow}>
@@ -899,10 +907,11 @@ export const MessageList = ({
                 {t('loadEarlier')}
               </button>
             ) : null}
+            {start===0 && cardsAt(null)}
             {shown.map((message, offset) => {
               const index = start + offset
               return [
-                <MessageItem
+                !grouped?.hidden.has(message.id) && <MessageItem
                   key={message.id}
                   messageId={message.id}
                   live={index > lastIndex - LIVE_TAIL}
@@ -941,6 +950,7 @@ export const MessageList = ({
                     )}
                   </MessageErrorBoundary>
                 </MessageItem>,
+                cardsAt(message.id),
                 message.id === dividerAfter && compaction ? (
                   <div key="compaction-divider" className={styles.compactDivider} role="note">
                     <span>

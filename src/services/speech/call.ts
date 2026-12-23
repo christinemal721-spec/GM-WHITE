@@ -1,3 +1,6 @@
+import type { CallOutput } from './callOutput.js'
+import { UnsupportedSpeech } from '../api/speech.js'
+import type { CallEntry } from '../chat/types.js'
 import { getVisibleMessages } from '../chat/branches.js'
 import { sendMessage, useChatStore } from '../chat/store.js'
 import { resolveApiProtocol, useSettings } from '../settings.js'
@@ -7,64 +10,37 @@ import { createEndpoint } from './endpoint.js'
 import { stopReadAloud, toggleReadAloud, useReadAloud } from './readAloud.js'
 
 export type Phase =
+  | 'unsupportedCall'
   | 'connecting'
   | 'listening'
   | 'recognizing'
   | 'answering'
+  | 'preparingSpeech'
   | 'speaking'
+  | 'playbackFailed'
   | 'micFailed'
   | 'speechFailed'
   | 'replyFailed'
   | 'mutedCall'
 
-interface Recognition {
-  lang: string
-  start(): void
-  abort(): void
-  onresult: (event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void
-  onerror: (event: { error: string }) => void
-  onend: () => void
-}
-type RecognitionClass = new () => Recognition
-
-function recognize(signal: AbortSignal) {
-  return new Promise<string>((resolve, reject) => {
-    const browser = window as Window & {
-      SpeechRecognition?: RecognitionClass
-      webkitSpeechRecognition?: RecognitionClass
-    }
-    const Engine = browser.SpeechRecognition ?? browser.webkitSpeechRecognition
-    if (!Engine || !window.speechSynthesis) {
-      throw new Error('Speech unavailable')
-    }
-    const engine = new Engine()
-    engine.lang = useSettings.getState().locale
-    const abort = () => {
-      engine.abort()
-      resolve('')
-    }
-    engine.onresult = (event) => {
-      resolve(event.results[0][0].transcript)
-      engine.abort()
-    }
-    engine.onerror = (event) =>
-      event.error === 'no-speech' ? resolve('') : reject(new Error(event.error))
-    engine.onend = () => {
-      signal.removeEventListener('abort', abort)
-      resolve('')
-    }
-    signal.addEventListener('abort', abort, { once: true })
-    engine.start()
-  })
-}
-
-async function record(signal: AbortSignal, phase: (p: Phase) => void) {
+async function record(signal: AbortSignal, phase: (p: Phase) => void, activity: () => void) {
   const endpoint = createEndpoint()
   let finish!: () => void
   const ready = new Promise<void>((resolve) => {
     finish = resolve
   })
-  const recording = await startRecording(finish, endpoint)
+  const recording = await startRecording(finish, {
+    get started() {
+      return endpoint.started
+    },
+    push(samples) {
+      const done = endpoint.push(samples)
+      if (endpoint.started) {
+        activity()
+      }
+      return done
+    },
+  })
   if (signal.aborted) {
     recording.cancel()
     return ''
@@ -89,51 +65,116 @@ async function record(signal: AbortSignal, phase: (p: Phase) => void) {
   return transcribe(useSettings.getState().apiKey ?? '', audio, signal)
 }
 
-function speak(id: string, text: string, native: boolean, signal: AbortSignal) {
+function serverSpeech(
+  id: string,
+  text: string,
+  signal: AbortSignal,
+  playing: () => void,
+  output?: CallOutput
+) {
   return new Promise<void>((resolve, reject) => {
-    if (native) {
-      const utterance = new SpeechSynthesisUtterance(text)
-      utterance.lang = useSettings.getState().locale
-      utterance.onend = () => resolve()
-      utterance.onerror = reject
-      signal.addEventListener(
-        'abort',
-        () => {
-          window.speechSynthesis.cancel()
-          resolve()
-        },
-        { once: true }
-      )
-      window.speechSynthesis.speak(utterance)
-    } else {
-      toggleReadAloud(id, text, reject)
-      const unsubscribe = useReadAloud.subscribe((state) => {
-        if (state.messageId !== id) {
-          unsubscribe()
-          queueMicrotask(resolve)
+    // Subscribe first so synchronous synthesis failures also release the listener.
+    const unsubscribe = useReadAloud.subscribe((state) => {
+      if (state.messageId === id) {
+        if (state.status === 'playing') {
+          playing()
+          clearTimeout(timer)
         }
-      })
-      signal.addEventListener(
-        'abort',
-        () => {
-          unsubscribe()
-          stopReadAloud()
-          resolve()
+      } else {
+        cleanup()
+        queueMicrotask(resolve)
+      }
+    })
+    function cleanup() {
+      unsubscribe()
+      clearTimeout(timer)
+      signal.removeEventListener('abort', cancel)
+    }
+    function cancel() {
+      cleanup()
+      stopReadAloud()
+      resolve()
+    }
+    const timer = setTimeout(() => {
+      cleanup()
+      stopReadAloud()
+      reject(new Error('Speech timeout'))
+    }, 8000)
+    signal.addEventListener('abort', cancel, { once: true })
+    try {
+      toggleReadAloud(
+        id,
+        text,
+        (error) => {
+          cleanup()
+          reject(error)
         },
-        { once: true }
+        output
       )
+    } catch (error) {
+      cleanup()
+      reject(error)
     }
   })
 }
 
+function greeting() {
+  const hour = new Date().getHours()
+  const en = useSettings.getState().locale === 'en-US'
+  if (hour < 5) {
+    return en ? 'Hey, I’m here.' : '嗯，我在。'
+  }
+  if (hour < 12) {
+    return en ? 'Good morning. I’m here.' : '早上好啊，我在。'
+  }
+  if (hour < 18) {
+    return en ? 'Good afternoon. I’m here.' : '下午好啊，我在。'
+  }
+  return en ? 'Good evening. I’m here.' : '晚上好啊，我在。'
+}
+
 // Only cancel the stream started by this turn. Wait for its final store update
 // before accepting another utterance, even after an interrupt.
-export function startCall(id: string, update: (phase: Phase) => void) {
+export function startCall(
+  id: string,
+  update: (phase: Phase) => void,
+  finish?: (id: string, seconds: number, entries: CallEntry[]) => void,
+  output?: CallOutput
+) {
+  const entries: CallEntry[] = []
+  let started: number | undefined
+  let opening = true
+  let prompted = false
+
+  let lastActivity = Date.now()
+  const activity = () => {
+    lastActivity = Date.now()
+  }
+  async function speak(key: string, text: string, signal: AbortSignal) {
+    phase('preparingSpeech')
+    let logged = false
+    const playing = () => {
+      if (!signal.aborted && !logged && (key === 'call-opening' || key === 'call-quiet')) {
+        logged = true
+        entries.push({ cue: text })
+      }
+      if (!signal.aborted) {
+        phase('speaking')
+      }
+    }
+    await serverSpeech(key, text, signal, playing, output)
+    if (!signal.aborted && !logged && key === 'call-opening') {
+      throw new Error('No opening audio')
+    }
+  }
   let closed = false
   let muted = false
   let current: AbortController | undefined
   let state: Phase = 'connecting'
   const phase = (p: Phase) => {
+    if (p === 'speaking' || p === 'listening') {
+      started ??= Date.now()
+    }
     state = p
     update(p)
   }
@@ -146,16 +187,67 @@ export function startCall(id: string, update: (phase: Phase) => void) {
       const turn = new AbortController()
       current = turn
       const { signal } = turn
-      const native = resolveApiProtocol(useSettings.getState()) === 'openai'
+      if (resolveApiProtocol(useSettings.getState()) !== 'deepseek') {
+        phase('unsupportedCall')
+        return
+      }
       try {
-        phase(native ? 'listening' : 'connecting')
-        const text = (await (native ? recognize(signal) : record(signal, phase))).trim()
-        if (signal.aborted || !text) {
+        // Short call cues never impersonate a user or alter the chat history.
+        if (opening) {
+          opening = false
+          await speak('call-opening', greeting(), signal)
+          activity()
           continue
         }
+        const capture = new AbortController()
+        const cancel = () => capture.abort()
+        signal.addEventListener('abort', cancel, { once: true })
+        let nudge = false
+        let text = ''
+        const timer = setInterval(() => {
+          if (
+            !prompted &&
+            state === 'listening' &&
+            Date.now() - lastActivity >= 25000 &&
+            !muted &&
+            !signal.aborted
+          ) {
+            nudge = true
+            cancel()
+          }
+        }, 500)
+        try {
+          phase('connecting')
+          text = (await record(capture.signal, phase, activity)).trim()
+        } finally {
+          clearInterval(timer)
+          signal.removeEventListener('abort', cancel)
+        }
+        if (signal.aborted) {
+          continue
+        }
+        if (!text) {
+          if (nudge) {
+            prompted = true
+            const cue =
+              useSettings.getState().locale === 'en-US'
+                ? 'Take your time. I’m here.'
+                : '嗯，我还在。慢慢来。'
+            await speak('call-quiet', cue, signal)
+          }
+          continue
+        }
+        prompted = false
+        activity()
         phase('answering')
         if (!sendMessage(id, null, text)) {
           throw new Error('Unavailable')
+        }
+        const sent = useChatStore.getState().sessionCache[id]
+        if (sent) {
+          for (const m of getVisibleMessages(sent).slice(-2)) {
+            entries.push({ messageId: m.id })
+          }
         }
         const stream = useChatStore.getState().streaming[id]
         if (stream) {
@@ -186,18 +278,26 @@ export function startCall(id: string, update: (phase: Phase) => void) {
         if (!answer) {
           continue
         }
-        phase('speaking')
-        await speak(reply.id, answer, native, signal)
-      } catch {
+        await speak(reply.id, answer, signal)
+        activity()
+      } catch (error) {
         if (signal.aborted) {
           continue
         }
+        const status = (error as { status?: number } | null)?.status
+        const unsupported =
+          (state === 'preparingSpeech' || state === 'recognizing') &&
+          (status === 404 || status === 405 || status === 501 || error instanceof UnsupportedSpeech)
         phase(
-          state === 'answering'
-            ? 'replyFailed'
-            : state === 'connecting' || state === 'listening'
-              ? 'micFailed'
-              : 'speechFailed'
+          unsupported
+            ? 'unsupportedCall'
+            : state === 'speaking' || state === 'preparingSpeech'
+              ? 'playbackFailed'
+              : state === 'answering'
+                ? 'replyFailed'
+                : state === 'connecting' || state === 'listening'
+                  ? 'micFailed'
+                  : 'speechFailed'
         )
         current = undefined
         return
@@ -208,13 +308,21 @@ export function startCall(id: string, update: (phase: Phase) => void) {
   void loop()
   return {
     close() {
+      if (closed) {
+        return
+      }
       closed = true
       current?.abort()
+      if (started !== undefined && entries.length) {
+        finish?.(id, Math.max(0, Math.floor((Date.now() - started) / 1000)), entries.slice())
+      }
     },
     interrupt() {
+      activity()
       current?.abort()
     },
     mute(value: boolean) {
+      activity()
       muted = value
       if (value && ['connecting', 'listening', 'recognizing'].includes(state)) {
         current?.abort()

@@ -1,0 +1,45 @@
+.record {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: min(88%, 480px);
+  margin: 16px 0 20px auto;
+  padding: 13px 18px;
+  background: var(--white-bubble-fill);
+  color: var(--white-bubble-ink);
+  border-radius: 22px;
+  line-height: 1.65;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.heading,
+.record summary {
+  color: var(--white-on-glass);
+  font-size: 14px;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.record summary {
+  cursor: pointer;
+  padding-top: 8px;
+  user-select: none;
+}
+.record details[open] summary span:first-child,
+.record details:not([open]) summary span:last-child {
+  display: none;
+}
+.row {
+  white-space: pre-wrap;
+  margin-top: 12px;
+}
+.row strong {
+  display: block;
+  font-size: 12px;
+  opacity: 0.72;
+  letter-spacing: 0.04em;
+}

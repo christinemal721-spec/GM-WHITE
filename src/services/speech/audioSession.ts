@@ -25,12 +25,30 @@ const setType = (type: AudioSessionType) => {
 }
 
 /** 即将打开麦克风 */
-export const enterRecordingSession = () => setType('play-and-record')
+let recording=false
+let callMode: 'playback' | 'play-and-record' | undefined
+
+// Recording requires play-and-record. Restore the chosen playback mode between turns.
+export function setCallMode(mode:typeof callMode){
+  const session=getSession()
+  if(!session)return false
+  if(!recording){
+    setType(mode??'auto')
+    if(mode && session.type!==mode)return false
+  }
+  callMode=mode
+  return true
+}
+export const enterRecordingSession = () => {
+  recording=true
+  setType('play-and-record')
+}
 
 /** 麦克风已释放：恢复成普通媒体播放 */
 export const leaveRecordingSession = () => {
+  recording=false
   setType('playback')
-  setType('auto')
+  setType(callMode??'auto')
   for (const listener of listeners) {
     listener()
   }

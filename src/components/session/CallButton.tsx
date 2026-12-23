@@ -1,7 +1,10 @@
+import { saveCall } from '../../services/chat/store.js'
+import { CallOutput } from '../../services/speech/callOutput.js'
+import { resolveApiProtocol } from '../../services/settings.js'
 import { createPortal } from 'react-dom'
 import { useEffect } from 'react'
 import { ChatPhoto } from '../settings/Appearance.js'
-import { IconChevronDownOutline14, IconMicOutline16, IconStopFill16 } from '../base/icons.js'
+import { IconChevronRightOutline14, IconMicOutline16 } from '../base/icons.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { startCall, type Phase } from '../../services/speech/call.js'
@@ -11,13 +14,13 @@ import styles from './CallButton.module.css'
 
 const phone = (
   <svg
-    data-glyph=""
+    data-glyph="PhoneOutline20"
     width="20"
     height="20"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="1.65"
+    strokeWidth="2.1"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -119,49 +122,154 @@ export function CallButton({
   mobile?: boolean
 }) {
   const t = useTranslate()
+  const swipe = useRef<{ x: number; y: number }>()
   const dialog = useRef<HTMLDialogElement>(null)
   const call = useRef<ReturnType<typeof startCall>>()
   const [phase, setPhase] = useState<Phase>('connecting')
   const [muted, setMuted] = useState(false)
   const [view, setView] = useState<'off' | 'full' | 'mini'>('off')
   const [since, setSince] = useState(0)
-  function close() {
-    setView('off')
-    setSince(0)
+
+  const notice = useRef<HTMLDialogElement>(null)
+  const output = useRef<CallOutput>()
+  const [route, setRoute] = useState({ active: false, label: '' })
+  const [routeError, setRouteError] = useState(false)
+  const [checkFailed, setCheckFailed] = useState(false)
+  const leaving = useRef<Animation>()
+  function release() {
     call.current?.close()
     call.current = undefined
-    dialog.current?.close()
+    output.current?.close()
+    output.current = undefined
+    notice.current?.close()
+  }
+  function hide(next: 'mini' | 'off') {
+    const el = dialog.current
+    const finish = () => {
+      el?.close()
+      setView(next)
+      if (next === 'off') {
+        setSince(0)
+      }
+    }
+    leaving.current?.cancel()
+    if (!el?.open || !el.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      finish()
+      return
+    }
+    const animation = el.animate(
+      [
+        { opacity: 1, transform: 'none' },
+        {
+          opacity: 0,
+          transform: next === 'mini' ? 'translateY(-10%) scale(.86)' : 'translateY(5%) scale(.98)',
+        },
+      ],
+      { duration: 190, easing: 'ease-in', fill: 'forwards' }
+    )
+    leaving.current = animation
+    animation.onfinish = () => {
+      if (leaving.current !== animation) {
+        return
+      }
+      finish()
+      animation.cancel()
+      leaving.current = undefined
+    }
+  }
+  function close() {
+    release()
+    hide('off')
   }
   useLayoutEffect(() => {
-    window.addEventListener('pagehide', close)
+    function dispose() {
+      leaving.current?.cancel()
+      leaving.current = undefined
+      release()
+      dialog.current?.close()
+      setView('off')
+      setSince(0)
+    }
+    window.addEventListener('pagehide', dispose)
     return () => {
-      window.removeEventListener('pagehide', close)
-      close()
+      window.removeEventListener('pagehide', dispose)
+      dispose()
     }
   }, [])
   function begin() {
+    setCheckFailed(false)
+    if (resolveApiProtocol() !== 'deepseek') {
+      notice.current?.showModal()
+      return
+    }
     if (!ensureApiKey()) {
       return
     }
-    call.current?.close()
+    release()
+    dialog.current?.close()
+    setView('off')
     setMuted(false)
     setSince(0)
+    setRoute({ active: false, label: '' })
+    setRouteError(false)
+    const device = new CallOutput()
+    output.current = device
+    let connected = false
     setPhase('connecting')
     expand()
-    call.current = startCall(id, (p) => {
-      if (p === 'listening') {
-        setSince((prev) => prev || Date.now())
+    call.current = startCall(
+      id,
+      (p) => {
+        if (output.current !== device) {
+          return
+        }
+        setPhase(p)
+        if (p === 'unsupportedCall' || (!connected && p.endsWith('Failed'))) {
+          leaving.current?.cancel()
+          leaving.current = undefined
+          release()
+          dialog.current?.close()
+          setView('off')
+          setCheckFailed(p !== 'unsupportedCall')
+          notice.current?.showModal()
+          return
+        }
+        if (p === 'speaking') {
+          connected = true
+          setSince((prev) => prev || Date.now())
+        }
+      },
+      saveCall,
+      device
+    )
+  }
+  async function toggleSpeaker() {
+    const device = output.current
+    try {
+      const next = await device?.toggle()
+      if (next && output.current === device) {
+        setRoute(next)
+        setRouteError(false)
       }
-      setPhase(p)
-    })
+    } catch (error) {
+      if (
+        output.current === device &&
+        !(error instanceof DOMException && error.name === 'AbortError')
+      ) {
+        setRouteError(true)
+      }
+    }
   }
   function expand() {
+    leaving.current?.cancel()
+    leaving.current = undefined
     setView('full')
     dialog.current?.showModal()
   }
   function fold() {
-    dialog.current?.close()
-    setView('mini')
+    if (call.current) {
+      hide('mini')
+    }
   }
   function toggleMute() {
     call.current?.mute(!muted)
@@ -170,7 +278,19 @@ export function CallButton({
 
   const failed = phase.endsWith('Failed')
   const label = t(muted ? 'unmuteCall' : 'muteCall')
-  const clock = since > 0 ? <CallTime since={since} /> : null
+  const clock =
+    since > 0 ? (
+      <CallTime since={since} />
+    ) : (
+      <span className={styles.dialing} role="status">
+        {t('checkingCall')}
+        <span aria-hidden="true">
+          <i>.</i>
+          <i>.</i>
+          <i>.</i>
+        </span>
+      </span>
+    )
   const mic = (
     <span className={muted ? styles.muted : styles.mic}>
       <IconMicOutline16 />
@@ -186,7 +306,7 @@ export function CallButton({
             aria-label={t('returnCall')}
             onClick={expand}
           >
-            {phone} WHITE {failed ? t('callRetry') : (clock ?? t(phase))}
+            {phone} WHITE {failed ? t('callRetry') : clock}
           </button>
           {!failed && (
             <IconButton
@@ -212,16 +332,55 @@ export function CallButton({
           className={mobile ? styles.mobile : styles.trigger}
           disabled={disabled}
           aria-label={t('voiceCall')}
-          tooltip={t('voiceCall')}
           icon={phone}
           onClick={begin}
         />
       )}
       {createPortal(
         <dialog
+          className={styles.notice}
+          ref={notice}
+          aria-label={t(checkFailed ? 'callCheckFailed' : 'unsupportedCall')}
+          onCancel={(e) => {
+            e.preventDefault()
+            close()
+          }}
+        >
+          <strong role="status">{t(checkFailed ? 'callCheckFailed' : 'unsupportedCall')}</strong>
+          <small>{t(checkFailed ? 'callCheckHint' : 'unsupportedCallHint')}</small>
+          <button type="button" onClick={close}>
+            {t('confirm')}
+          </button>
+        </dialog>,
+        document.body
+      )}
+      {createPortal(
+        <dialog
           ref={dialog}
           className={styles.screen}
           aria-label={t('voiceCall')}
+          onTouchStart={(e) => {
+            const touch = e.touches[0]
+            swipe.current =
+              e.touches.length === 1 && !(e.target as Element).closest('button')
+                ? { x: touch.clientX, y: touch.clientY }
+                : undefined
+          }}
+          onTouchCancel={() => {
+            swipe.current = undefined
+          }}
+          onTouchEnd={(e) => {
+            const start = swipe.current
+            swipe.current = undefined
+            if (!start || e.touches.length) {
+              return
+            }
+            const touch = e.changedTouches[0]
+            const dx = touch.clientX - start.x
+            if (dx >= 60 && dx > Math.abs(touch.clientY - start.y) * 1.6) {
+              fold()
+            }
+          }}
           onCancel={(e) => {
             e.preventDefault()
             fold()
@@ -235,7 +394,11 @@ export function CallButton({
                 <IconButton
                   size="xl"
                   tone="primary"
-                  icon={<IconChevronDownOutline14 />}
+                  icon={
+                    <span className={styles.back}>
+                      <IconChevronRightOutline14 />
+                    </span>
+                  }
                   aria-label={t('foldCall')}
                   onClick={fold}
                 />
@@ -243,7 +406,9 @@ export function CallButton({
               </div>
               <div className={styles.bottom}>
                 <div className={styles.status} role="status">
-                  {t(phase)}
+                  {since > 0 && t(phase)}
+                  {routeError && <small>{t('speakerHint')}</small>}
+                  {!routeError && route.label && <small>{route.label}</small>}
                 </div>
                 <div className={styles.actions}>
                   {failed ? (
@@ -252,15 +417,22 @@ export function CallButton({
                       {t('callRetry')}
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      disabled={phase !== 'answering' && phase !== 'speaking'}
-                      onClick={() => call.current?.interrupt()}
-                    >
+                    <button type="button" aria-pressed={route.active} onClick={toggleSpeaker}>
                       <span>
-                        <IconStopFill16 />
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.75"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M3 9h4l5-4v14l-5-4H3Z M16 9q3 3 0 6" />
+                          {route.active && <path d="M19 5q7 7 0 14" />}
+                        </svg>
                       </span>
-                      {t('interruptCall')}
+                      {t('speakerCall')}
                     </button>
                   )}
                   <button type="button" onClick={close}>

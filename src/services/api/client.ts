@@ -170,10 +170,11 @@ const hasFile = (body: CreateMessageRequest) =>
 export async function* streamMessage(
   apiKey: string,
   body: CreateMessageRequest,
-  signal: AbortSignal
+  signal: AbortSignal,
+  voice = false
 ): AsyncGenerator<MessageStreamEvent> {
   if (resolveApiProtocol() === 'openai') {
-    yield* streamOpenAi(apiKey, body, signal)
+    yield* streamOpenAi(apiKey, body, signal, voice)
     return
   }
   const { temperature, ...requestBody } = body
@@ -363,7 +364,8 @@ const mapFinishReason = (reason: string | null | undefined): StopReason => {
 async function* streamOpenAi(
   apiKey: string,
   body: CreateMessageRequest,
-  signal: AbortSignal
+  signal: AbortSignal,
+  voice = false
 ): AsyncGenerator<MessageStreamEvent> {
   const messages = await toOpenAiMessages(body)
   const settings = useSettings.getState()
@@ -376,7 +378,10 @@ async function* streamOpenAi(
     stream: true,
   }
   // 硅基流动用 enable_thinking 在推理 / 非推理模式之间切换
-  if (settings.apiSource === 'siliconflow') {
+  if (voice && settings.apiSource === 'openrouter') {
+    payload.reasoning = { enabled: false }
+  }
+  if (settings.apiSource === 'siliconflow' || (voice && settings.apiSource === 'dashscope')) {
     payload.enable_thinking = body.thinking.type === 'enabled'
   }
   const response = await request(`${resolveApiBase()}/chat/completions`, {

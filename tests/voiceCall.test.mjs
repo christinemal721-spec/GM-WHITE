@@ -21,6 +21,10 @@ test('silence and isolated clicks do not submit, speech ends after a pause', () 
 const tick = () => new Promise((resolve) => setImmediate(resolve))
 const state = { streaming: {}, sessionCache: { chat: [] } }
 const listeners = new Set()
+let playing
+let holdOpening = false
+let failTTS = false
+let protocol = 'deepseek'
 let finishRecord,
   spoken,
   endSpeech,
@@ -28,9 +32,8 @@ let finishRecord,
   sent = [],
   transcript = 'hello'
 const endReply = () => {
-  state.sessionCache.chat.push({
+  Object.assign(state.sessionCache.chat.at(-1), {
     role: 'assistant',
-    id: 'a',
     status: 'done',
     blocks: [
       { type: 'thinking', text: 'private' },
@@ -49,12 +52,17 @@ globalThis.voiceMocks = {
   useChatStore: { getState: () => state, subscribe },
   sendMessage(id, edit, text) {
     sent.push([id, edit, text])
+    state.sessionCache.chat.push(
+      { role: 'user', id: 'u' + sent.length, content: text },
+      { id: 'a' + sent.length, role: 'assistant', blocks: [] }
+    )
     const controller = new AbortController()
     state.streaming.chat = controller
     controller.signal.onabort = endReply
     return true
   },
-  resolveApiProtocol: () => 'deepseek',
+  resolveApiProtocol: () => protocol,
+  UnsupportedSpeech: class extends Error {},
   useSettings: { getState: () => ({}) },
   transcribe: () => transcript,
   startRecording: async (finish, endpoint) => {
@@ -74,11 +82,18 @@ globalThis.voiceMocks = {
     }
   },
   stopReadAloud: () => endSpeech?.(),
-  toggleReadAloud: (_, text) => {
+  toggleReadAloud: (_, text, error) => {
+    if (failTTS) {
+      endSpeech()
+      error(Object.assign(new Error('No TTS'), { status: 404 }))
+      return
+    }
     spoken = text
+    if (!holdOpening) playing(_)
   },
   useReadAloud: {
     subscribe(fn) {
+      playing = (messageId) => fn({ messageId, status: 'playing' })
       endSpeech = () => fn({ messageId: null })
       return () => {
         endSpeech = null
@@ -103,6 +118,11 @@ hooks.deregister()
 test('mute, interrupt during generation and playback, repeat and hang up', async () => {
   let phase
   const call = startCall('chat', (p) => (phase = p))
+  assert.equal(phase, 'speaking')
+  assert.match(spoken, /我在/)
+  assert.equal(sent.length, 0)
+  endSpeech()
+  spoken = undefined
   await tick()
   assert.equal(phase, 'listening')
   call.mute(true)
@@ -143,6 +163,7 @@ test('hangup ignores late transcription and late permission', async () => {
   })
   const before = sent.length
   const call = startCall('chat', () => {})
+  endSpeech()
   await tick()
   finishRecord()
   await tick()
@@ -151,7 +172,103 @@ test('hangup ignores late transcription and late permission', async () => {
   await tick()
   assert.equal(sent.length, before)
   const count = released
-  startCall('chat', () => {}).close()
+  const late = startCall('chat', (p) => {
+    if (p === 'connecting') late.close()
+  })
+  endSpeech()
   await tick()
   assert.equal(released, count + 1)
+})
+
+test('quiet cue once, muted time ignored, no synthetic chat turns', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setInterval'] })
+  const before = sent.length
+  let phase
+  const call = startCall('chat', (p) => (phase = p))
+  call.interrupt()
+  await tick()
+  assert.equal(phase, 'listening')
+  call.mute(true)
+  await tick()
+  t.mock.timers.tick(30000)
+  assert.equal(phase, 'mutedCall')
+  call.mute(false)
+  await tick()
+  t.mock.timers.tick(25000)
+  await tick()
+  assert.equal(phase, 'speaking')
+  assert.match(spoken, /慢慢来/)
+  endSpeech()
+  await tick()
+  t.mock.timers.tick(60000)
+  await tick()
+  assert.equal(phase, 'listening')
+  assert.equal(sent.length, before)
+  call.close()
+})
+test('unsupported API never opens the microphone or falls back to device speech', async (t) => {
+  t.after(() => {
+    protocol = 'deepseek'
+    failTTS = false
+  })
+  for (const provider of ['openai', 'deepseek']) {
+    protocol = provider
+    failTTS = true
+    const states = []
+    const call = startCall('chat', (p) => states.push(p))
+    await tick()
+    assert.equal(states.at(-1), 'unsupportedCall')
+    assert.ok(!states.includes('speaking') && !states.includes('listening'))
+    call.close()
+  }
+})
+
+test('one hangup record includes greeting and both complete rounds in order', async () => {
+  transcript = 'hello'
+  const records = []
+  const base = sent.length
+  const call = startCall(
+    'chat',
+    () => {},
+    (...args) => records.push(args)
+  )
+  endSpeech()
+  await tick()
+  for (let i = 0; i < 2; i++) {
+    finishRecord()
+    await tick()
+    endReply()
+    await tick()
+    endSpeech()
+    await tick()
+  }
+  call.close()
+  call.close()
+  assert.equal(records.length, 1)
+  const [id, seconds, entries] = records[0]
+  assert.equal(id, 'chat')
+  assert.ok(seconds >= 0)
+  assert.match(entries[0].cue, /我在/)
+  assert.deepEqual(
+    entries.slice(1).map((e) => e.messageId),
+    ['u' + (base + 1), 'a' + (base + 1), 'u' + (base + 2), 'a' + (base + 2)]
+  )
+})
+
+test('cancel during audio check never opens microphone or records a greeting', async (t) => {
+  holdOpening = true
+  t.after(() => {
+    holdOpening = false
+  })
+  const states = [],
+    logs = []
+  const call = startCall(
+    'chat',
+    (p) => states.push(p),
+    (...args) => logs.push(args)
+  )
+  call.close()
+  await tick()
+  assert.deepEqual(states, ['preparingSpeech'])
+  assert.deepEqual(logs, [])
 })

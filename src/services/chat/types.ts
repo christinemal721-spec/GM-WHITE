@@ -120,7 +120,17 @@ export type SummaryBlock = {
   createdAt: number
 }
 
+export type CallEntry = { cue: string } | { messageId: string }
+export type CallRecord = {
+  id: string
+  anchor: string | null
+  seconds: number
+  entries: CallEntry[]
+  summary?: string
+}
+
 export type Session = {
+  calls?: CallRecord[]
   id: string
   title: string
   createdAt: number
