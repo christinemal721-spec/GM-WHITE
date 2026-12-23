@@ -39,7 +39,11 @@ const endIcon = (
 
 function AsciiFlow({ speaking }: { speaking: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
+  const active = useRef(speaking)
+  useLayoutEffect(() => {
+    active.current = speaking
+  }, [speaking])
+  useLayoutEffect(() => {
     const el = canvas.current
     const ctx = el?.getContext('2d')
     if (!el || !ctx) {
@@ -53,6 +57,7 @@ function AsciiFlow({ speaking }: { speaking: boolean }) {
       }
       const w = el.clientWidth,
         h = el.clientHeight
+      if (!w || !h) return
       const pixel = Math.min(2, window.devicePixelRatio)
       if (el.width !== Math.round(w * pixel) || el.height !== Math.round(h * pixel)) {
         el.width = Math.round(w * pixel)
@@ -62,6 +67,7 @@ function AsciiFlow({ speaking }: { speaking: boolean }) {
       ctx.clearRect(0, 0, w, h)
       ctx.font = '11px monospace'
       ctx.fillStyle = getComputedStyle(el).color
+      const speaking = active.current
       const chars = '.:;~=+*#'
       for (let x = 0; x < w; x += 10) {
         const a = h * (0.48 + 0.12 * Math.sin(x * 0.013 + offset))
@@ -97,7 +103,7 @@ function AsciiFlow({ speaking }: { speaking: boolean }) {
       observer.disconnect()
       clearInterval(timer)
     }
-  }, [speaking])
+  }, [])
   return <canvas ref={canvas} aria-hidden="true" className={styles.flow} />
 }
 
@@ -321,8 +327,12 @@ export function CallButton({
     leaving.current?.cancel()
     leaving.current = undefined
     setView('full')
-    dialog.current?.showModal()
   }
+  // Open only after the portal has committed the photo, waveform and controls.
+  useLayoutEffect(() => {
+    const el = dialog.current
+    if (view === 'full' && el && !el.open) el.showModal()
+  }, [view])
   function fold() {
     if (call.current) {
       hide('mini')
@@ -356,7 +366,7 @@ export function CallButton({
   return (
     <>
       {view === 'mini' ? (
-        <div className={styles.mini}>
+        <div className={styles.mini} data-call-mini="">
           <button
             type="button"
             className={styles.resume}
@@ -419,9 +429,7 @@ export function CallButton({
                   : 'unsupportedCall'
             )}
           </strong>
-          {phase !== 'micFailed' && (
-            <small>{t(checkFailed ? 'callCheckHint' : 'unsupportedCallHint')}</small>
-          )}
+          {phase !== 'micFailed' && checkFailed && <small>{t('callCheckHint')}</small>}
           <button type="button" onClick={close}>
             {t('confirm')}
           </button>

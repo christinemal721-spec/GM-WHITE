@@ -1,6 +1,6 @@
 /* WHITE PWA shell cache. API requests are never cached; only same-origin app assets. */
 const PREFIX = 'gmwhite-pwa-'
-const CACHE = PREFIX + 'v9'
+const CACHE = PREFIX + 'v10'
 const SHELL = [
   './',
   './index.html',
@@ -81,6 +81,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (
+    url.pathname.includes('/voice-v1/') ||
     url.pathname.includes('/static/') ||
     url.pathname.includes('/icons/') ||
     url.pathname.endsWith('.webmanifest')

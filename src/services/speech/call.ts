@@ -1,3 +1,7 @@
+import { liveMic } from './liveMic.js'
+import { streamTts, isPlaybackEcho } from './streamTts.js'
+import { resolveApiBase } from '../settings.js'
+import { TTS_SAMPLE_RATE } from '../api/speech.js'
 import type { CallOutput } from './callOutput.js'
 import { UnsupportedSpeech } from '../api/speech.js'
 import type { CallEntry } from '../chat/types.js'
@@ -58,7 +62,9 @@ async function record(
     recording.cancel()
     return ''
   }
-  if (!mic) phase('listening')
+  if (!mic) {
+    phase('listening')
+  }
   const abort = () => {
     recording.cancel()
     finish()
@@ -83,7 +89,8 @@ function serverSpeech(
   text: string,
   signal: AbortSignal,
   playing: () => void,
-  output?: CallOutput
+  output?: CallOutput,
+  liveAudio?: ReadableStream<Uint8Array>
 ) {
   return new Promise<void>((resolve, reject) => {
     // Subscribe first so synchronous synthesis failures also release the listener.
@@ -122,7 +129,8 @@ function serverSpeech(
           cleanup()
           reject(error)
         },
-        output
+        output,
+        liveAudio
       )
     } catch (error) {
       cleanup()
@@ -171,6 +179,7 @@ export function startCall(
     lastActivity = Date.now()
   }
   async function speak(key: string, text: string, signal: AbortSignal) {
+    speakingText = text
     phase('preparingSpeech')
     let logged = false
     const playing = () => {
@@ -179,7 +188,9 @@ export function startCall(
         entries.push({ cue: text })
       }
       if (!signal.aborted) {
-        if (!started) setup?.stopRing()
+        if (!started) {
+          setup?.stopRing()
+        }
         phase('speaking')
       }
     }
@@ -196,8 +207,99 @@ export function startCall(
     if (p === 'speaking' || p === 'listening') {
       started ??= Date.now()
     }
+    if (p !== state) {
+      detector?.playback(p === 'speaking')
+    }
     state = p
     update(p)
+  }
+  let detector: ReturnType<typeof liveMic> | undefined
+  let socketDisabled = false
+  let speakingText = ''
+  let interruptedAudio = ''
+
+  const bargeIn = () => {
+    if (closed || muted || !current || state.endsWith('Failed')) {
+      return
+    }
+    if (['speaking', 'answering', 'preparingSpeech'].includes(state)) {
+      if (state === 'speaking') {
+        interruptedAudio = speakingText
+      }
+      retryAudio = undefined
+      current.abort()
+    }
+  }
+  function incremental(signal: AbortSignal) {
+    const settings = useSettings.getState()
+    const key = settings.apiKey ?? ''
+    if (
+      !setup ||
+      !output ||
+      socketDisabled ||
+      settings.apiSource !== 'deepseek' ||
+      resolveApiBase(settings) !== 'https://api.deepseek.com' ||
+      !key ||
+      typeof WebSocket === 'undefined'
+    ) {
+      return
+    }
+    let pipe: ReturnType<typeof streamTts> | undefined
+    let playback: Promise<boolean> | undefined
+    let played = false
+    function write(text: string, done: boolean) {
+      if (signal.aborted || socketDisabled || !text) {
+        return
+      }
+      if (!pipe) {
+        if (!done && !/[。？！!?，,；;\n]|\.\s/.test(text)) {
+          return
+        }
+        try {
+          pipe = streamTts(key, settings.ttsVoice, signal)
+        } catch {
+          socketDisabled = true
+          return
+        }
+        phase('preparingSpeech')
+        playback = serverSpeech(
+          'call-stream',
+          '',
+          signal,
+          () => {
+            if (!signal.aborted) {
+              played = true
+              phase('speaking')
+            }
+          },
+          output,
+          pipe.audio
+        ).then(
+          () => true,
+          () => {
+            pipe?.abort()
+            if (!signal.aborted) {
+              socketDisabled = true
+            }
+            return false
+          }
+        )
+      }
+      speakingText = text
+      pipe.write(text, done)
+    }
+    return {
+      write,
+      stop: () => pipe?.abort(),
+      async finish(text: string) {
+        write(text, true)
+        const complete = await playback
+        if (played && !complete && !signal.aborted) {
+          throw new Error('Interrupted speech stream')
+        }
+        return played && complete
+      },
+    }
   }
   async function loop() {
     while (!closed) {
@@ -216,9 +318,23 @@ export function startCall(
         // Short call cues never impersonate a user or alter the chat history.
         if (opening) {
           opening = false
+          if (setup && output && typeof window !== 'undefined' && window.AudioWorkletNode) {
+            try {
+              detector = liveMic(setup.mic, output.playback(TTS_SAMPLE_RATE), bargeIn, activity)
+            } catch {
+              /* fallback */
+            }
+          }
           const hello = setup ? await setup.opening(signal) : greeting()
-          if (signal.aborted) continue
+          if (signal.aborted) {
+            continue
+          }
           await speak('call-opening', hello, signal)
+          if (detector && !signal.aborted) {
+            phase('connecting')
+            await detector.enable(muted)
+            detector.mute(muted)
+          }
           activity()
           continue
         }
@@ -248,13 +364,28 @@ export function startCall(
         }, 500)
         try {
           phase(setup ? 'listening' : 'connecting')
-          text = (await record(capture.signal, phase, activity, setup?.mic)).trim()
+          if (detector?.available) {
+            const audio = await detector.take(capture.signal)
+            if (audio && !signal.aborted && !muted) {
+              phase('recognizing')
+              text = (await transcribe(useSettings.getState().apiKey ?? '', audio, signal)).trim()
+            }
+          } else {
+            text = (await record(capture.signal, phase, activity, setup?.mic)).trim()
+          }
         } finally {
           clearInterval(timer)
           signal.removeEventListener('abort', cancel)
         }
         if (signal.aborted) {
           continue
+        }
+        if (interruptedAudio) {
+          const echo = isPlaybackEcho(text, interruptedAudio)
+          interruptedAudio = ''
+          if (echo) {
+            continue
+          }
         }
         if (!text) {
           if (nudge) {
@@ -300,12 +431,26 @@ export function startCall(
             entries.push({ messageId: m.id })
           }
         }
+        const live = incremental(signal)
         const stream = useChatStore.getState().streaming[id]
         if (stream) {
           const abort = () => stream.abort()
           signal.addEventListener('abort', abort, { once: true })
           await new Promise<void>((resolve) => {
             const unsubscribe = useChatStore.subscribe((next) => {
+              if (live && next.streaming[id] === stream && !signal.aborted) {
+                const session = next.sessionCache[id]
+                const reply = session?.messages.at(-1)
+                if (reply?.role === 'assistant' && reply.status === 'streaming') {
+                  live.write(
+                    reply.blocks
+                      .map((b) => (b.type === 'text' && !b.isTemplate ? b.text : ''))
+                      .join('')
+                      .trim(),
+                    false
+                  )
+                }
+              }
               if (next.streaming[id] !== stream) {
                 unsubscribe()
                 resolve()
@@ -320,17 +465,21 @@ export function startCall(
         const session = useChatStore.getState().sessionCache[id]
         const reply = session && getVisibleMessages(session).at(-1)
         if (reply?.role !== 'assistant' || reply.status !== 'done') {
+          live?.stop()
           throw new Error('Reply failed')
         }
         const answer = reply.blocks
           .map((block) => (block.type === 'text' && !block.isTemplate ? block.text : ''))
-          .join(' ')
+          .join('')
           .trim()
         if (!answer) {
+          live?.stop()
           continue
         }
         retryAudio = { key: reply.id, text: answer }
-        await speak(reply.id, answer, signal)
+        if (!(await live?.finish(answer)) && !signal.aborted) {
+          await speak(reply.id, answer, signal)
+        }
         retryAudio = undefined
         activity()
       } catch (error) {
@@ -362,6 +511,7 @@ export function startCall(
                   ? 'micFailed'
                   : 'speechFailed'
         )
+        detector?.stop()
         current = undefined
         return
       }
@@ -375,6 +525,7 @@ export function startCall(
         return
       }
       closed = true
+      detector?.stop()
       current?.abort()
       if (started !== undefined && entries.length) {
         finish?.(id, Math.max(0, Math.floor((Date.now() - started) / 1000)), entries.slice())
@@ -395,6 +546,10 @@ export function startCall(
     mute(value: boolean) {
       activity()
       muted = value
+      if (value) {
+        interruptedAudio = ''
+      }
+      detector?.mute(value)
       if (
         value &&
         started !== undefined &&

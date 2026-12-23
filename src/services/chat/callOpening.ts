@@ -1,9 +1,9 @@
 // Only explicit names or direct forms of address. No cross-session lookup.
-function clean(value?: string) {
+export function validCallName(value?: string) {
   const name = value?.trim()
   if (!name || !/^(?:[\p{Script=Han}]{1,6}|[A-Za-z][A-Za-z0-9_’'-]{0,19})$/u.test(name)) return
   if (
-    /^(我|你|您|大家|自己|朋友|主人|用户|助手|亲爱的|早|晚上好|在吗|你好|怎么.*|什么.*|.*[吗呢呀啊吧]|user|assistant|there|everyone|me|you)$/i.test(
+    /^(我|你|您|大家|自己|朋友|主人|用户|助手|亲爱的|早|晚上好|在吗|你好|怎么.*|什么.*|.*[吗呢呀啊吧]|user|assistant|there|everyone|me|you|by|bye|the|a|an|and|to|as|it|in|for|at|on|with|back|again|my|from|how|what|can|dear|baby|hello|hi|hey|ok|能听见.*|在不在|你在.*)$/i.test(
       name
     )
   )
@@ -16,18 +16,18 @@ export function callNames(
   turns: { user: string; assistant: string }[],
   model: string
 ) {
-  let assistant = clean(
+  let assistant = validCallName(
     profile.match(
       /(?:^|\n)(?:你叫|你是|你的名字是|角色名[：:]|your name is )\s*([^（(，,。！!、\s]+)/i
     )?.[1]
   )
-  let user = clean(
+  let user = validCallName(
     profile.match(
-      /(?:^|\n)(?:用户(?:名|叫|昵称)[：:]?|我的名字是|我叫|叫我|call me )\s*([^（(，,。！!、\s]+)/i
+      /(?:^|\n)(?:用户(?:名|昵称)[：:]|用户叫|我的名字是|我叫|叫我|call me )\s*([^（(，,。！!、\s]+)/i
     )?.[1]
   )
   const direct = (text: string) =>
-    clean(
+    validCallName(
       text.match(
         /^[“"「]?(?:你好[呀啊]?|早上好|早安|晚安|晚上好|喂|hi|hello|hey)[，,、 ]+\s*([^\s。？！?!，,.”」]+)(?=[。？！?!，,.”」]|$)/i
       )?.[1]
@@ -36,14 +36,14 @@ export function callNames(
   let addressedUser: string | undefined
   for (const turn of turns) {
     const line = turn.user.trim()
-    const mine = clean(
+    const mine = validCallName(
       line.match(
-        /^(?:以后|请|你可以|你就|还是|就)?(?:叫我|称呼我为|我的名字是|我叫|call me |my name is )\s*([^\s，,。！!.]+)/i
+        /^(?:以后|请|你可以|你就|还是|就)?(?:叫我(?!你|他|她)|称呼我为|我的名字是|我叫(?!你|他|她)|call me |my name is )\s*([^\s，,。！!.]+)(?=\s*(?:[，,。！!.]|$))/i
       )?.[1]
     )
-    const theirs = clean(
+    const theirs = validCallName(
       line.match(
-        /^(?:以后|从现在起)?(?:你就叫|你的名字是|我叫你|your name is )\s*([^\s，,。！!.]+)/i
+        /^(?:以后|从现在起)?(?:你就叫|你的名字是|我叫你|your name is )\s*([^\s，,。！!.]+)(?=\s*(?:[，,。！!.]|$))/i
       )?.[1]
     )
     assistant = theirs || assistant

@@ -83,6 +83,22 @@ export const createConfig = ({
     new rspack.DefinePlugin({ __API_ORIGIN__: JSON.stringify(apiOrigin) }),
     new rspack.CopyRspackPlugin({
       patterns: [
+        // Keep calls independent of third-party CDNs. These assets are lazy-loaded.
+        ...[
+          ...[
+            'bundle.min.js',
+            'bundle.min.js.LICENSE.txt',
+            'vad.worklet.bundle.min.js',
+            'silero_vad_v5.onnx',
+          ].map((file) => '@ricky0123/vad-web/dist/' + file),
+          ...['ort.wasm.min.js', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'].map(
+            (file) => 'onnxruntime-web/dist/' + file
+          ),
+        ].map((file) => ({
+          from: path.resolve(root, 'node_modules', file),
+          to: 'voice-v1/' + path.basename(file),
+          info: { minimized: true },
+        })),
         { from: path.resolve(root, 'LICENSE'), to: 'LICENSE', toType: 'file' },
         { from: path.resolve(root, 'public'), to: '.', toType: 'dir', noErrorOnMissing: true },
       ],

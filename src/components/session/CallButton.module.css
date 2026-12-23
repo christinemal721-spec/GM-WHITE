@@ -246,12 +246,12 @@ body [data-chat-header] button.mobile {
   cursor: pointer;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .screen[open] {
-    animation: callIn 0.32s cubic-bezier(0.2, 0.75, 0.22, 1) both;
-    transform-origin: 50% 0;
+  .screen[open] .flow,
+  .screen[open] .top {
+    animation: callIn 0.2s ease-out both;
   }
   .screen[open] .actions {
-    animation: controlsIn 0.32s 0.06s ease-out both;
+    animation: controlsIn 0.22s ease-out both;
   }
   .notice[open],
   .mini {
@@ -266,8 +266,7 @@ body [data-chat-header] button.mobile {
 }
 @keyframes callIn {
   from {
-    opacity: 0;
-    transform: translateY(4%) scale(0.965);
+    opacity: 0.45;
   }
   to {
     opacity: 1;
@@ -277,7 +276,7 @@ body [data-chat-header] button.mobile {
 @keyframes controlsIn {
   from {
     opacity: 0;
-    transform: translateY(15px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;

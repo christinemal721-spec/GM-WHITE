@@ -48,6 +48,11 @@ const subscribe = (fn) => {
   return () => listeners.delete(fn)
 }
 globalThis.voiceMocks = {
+  liveMic: undefined,
+  resolveApiBase: () => 'https://api.deepseek.com',
+  TTS_SAMPLE_RATE: 24000,
+  streamTts: undefined,
+  isPlaybackEcho: () => false,
   getVisibleMessages: (s) => s,
   useChatStore: { getState: () => state, subscribe },
   sendMessage(id, edit, text) {

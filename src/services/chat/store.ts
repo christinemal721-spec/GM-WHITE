@@ -1,5 +1,5 @@
 import { callNames, callHello } from './callOpening.js'
-import { CALL_INSTRUCTIONS, spokenReply } from '../speech/spokenReply.js'
+import { turnStyle, spokenReply } from '../speech/spokenReply.js'
 import {callRows, callUserIds} from './callRecord.js'
 import type {CallEntry,CallRecord} from './types.js'
 import { manualModel } from '../settings.js'
@@ -1678,7 +1678,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           useSettings.getState().apiKey ?? '',
           {
             model: requestModel,
-            system: [SYSTEM_PROMPT, compactionText, built.system, request.voice ? request.callContext : '', request.voice ? CALL_INSTRUCTIONS : ''].filter(Boolean).join('\n\n'),
+            system: [SYSTEM_PROMPT, compactionText, built.system, turnStyle(!!request.voice, request.callContext, history, getSession(sessionId)?.calls)].filter(Boolean).join('\n\n'),
             messages,
             thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
             temperature,

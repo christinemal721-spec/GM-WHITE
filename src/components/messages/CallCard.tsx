@@ -1,3 +1,4 @@
+import { validCallName } from '../../services/chat/callOpening.js'
 import { useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { deleteCall } from '../../services/chat/store.js'
@@ -98,7 +99,7 @@ export function CallCard({
               <div key={i} className={styles.row} data-role={row.role}>
                 <strong>
                   {row.role === 'user'
-                    ? call.names?.user || (en ? 'You' : '我')
+                    ? validCallName(call.names?.user) || (en ? 'You' : '我')
                     : call.names?.assistant || (en ? 'Other party' : '对方')}
                 </strong>
                 {row.text.trim().replace(/\n\s*\n/g, '\n') || (en ? 'No response' : '未收到回复')}

@@ -82,7 +82,8 @@ export const toggleReadAloud = (
   messageId: string,
   text: string,
   onError: (error: unknown) => void,
-  callOutput?: CallOutput
+  callOutput?: CallOutput,
+  liveAudio?: ReadableStream<Uint8Array>
 ) => {
   const reading = useReadAloud.getState().messageId
   stopReadAloud()
@@ -138,7 +139,7 @@ export const toggleReadAloud = (
       if (controller.signal.aborted) {
         return
       }
-      const stream = await synthesize(apiKey ?? '', text, ttsVoice, controller.signal)
+      const stream = liveAudio ?? await synthesize(apiKey ?? '', text, ttsVoice, controller.signal)
       if (controller.signal.aborted) {
         void stream.cancel().catch(() => {})
         return

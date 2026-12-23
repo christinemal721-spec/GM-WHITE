@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { spokenReply } from '../src/services/speech/spokenReply.ts'
+import { spokenReply, turnStyle, CALL_INSTRUCTIONS } from '../src/services/speech/spokenReply.ts'
 const message = (text, status = 'done') => ({ status, blocks: [{ type: 'text', text }] })
 const clean = (text, status) => spokenReply(message(text, status)).blocks[0].text
 test('remove performance cues in spoken turns, keep what WHITE says', () => {
@@ -40,4 +40,35 @@ test('partial and split cues do not leak into the chat or mutate raw stream', ()
     ['我在。', undefined, '慢慢说。']
   )
   assert.equal(reply.blocks[0].text, '我在。*轻')
+})
+
+test('headset sounds and unfamiliar stage directions are not speech', () => {
+  for (const cue of [
+    '（耳机里传来一阵极其慵懒.....的闷笑）',
+    '（耳机里传来一阵极其慵懒\n的闷笑）',
+    '（' + '很'.repeat(300) + '远的地方有一声钟响）',
+    '【翻开书页】',
+    '（把钥匙搁在了桌上）',
+    '耳机里传来一阵极其慵懒的闷笑。',
+    '*一阵闷笑*',
+  ])
+    assert.equal(clean(cue + '我在。'), '我在。')
+  assert.equal(clean('嗯。（耳机里传来\n一阵闷笑', 'stopped'), '嗯。')
+  assert.equal(clean('你耳机里传来的声音还清楚吗？'), '你耳机里传来的声音还清楚吗？')
+  assert.equal(clean('那个词就是闷笑。'), '那个词就是闷笑。')
+})
+
+test('second call uses fresh speech rules, then only the first text turn restores text style', () => {
+  const history = [{ id: 'a', role: 'assistant' }]
+  const calls = [{ entries: [{ messageId: 'a' }] }]
+  assert.ok(turnStyle(true, 'new', history, calls).includes(CALL_INSTRUCTIONS))
+  const text = turnStyle(false, 'PRIVATE CALL CONTEXT', history, calls)
+  assert.match(text, /文字聊天/)
+  assert.ok(!text.includes('PRIVATE') && !text.includes(CALL_INSTRUCTIONS))
+  assert.equal(turnStyle(false, undefined, [{ id: 'b', role: 'assistant' }], calls), '')
+  assert.equal(
+    turnStyle(false, undefined, history, [{ anchor: 'a', entries: [{ cue: 'hey' }] }]),
+    ''
+  )
+  assert.equal(clean('（耳机里传来（很轻的）闷笑）嗯。'), '嗯。')
 })

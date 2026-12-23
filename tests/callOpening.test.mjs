@@ -34,3 +34,20 @@ test('local openers respect recency, redial, time and avoid repeats', () => {
   assert.equal(line(61, 0, [], true), 'Hey, still up?')
   assert.match(line(11000), /好久/)
 })
+
+test('ignore filler words, bylines and ambiguous English phrases as names', () => {
+  for (const line of ['call me by my name', '我叫你小云', 'my name is by', '叫我BY']) {
+    assert.equal(
+      callNames('', [{ user: line, assistant: 'Hey, by the way.' }], 'deepseek-flash').user,
+      undefined
+    )
+  }
+  assert.equal(
+    callNames('', [{ user: '我叫你小云', assistant: 'Hello, by.' }], 'deepseek-flash').assistant,
+    '小云'
+  )
+  assert.equal(
+    callNames('', [{ user: '我叫Mira。', assistant: '你好，by。' }], 'deepseek-flash').user,
+    'Mira'
+  )
+})
