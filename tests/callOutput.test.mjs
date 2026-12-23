@@ -49,3 +49,24 @@ test('playback preference survives microphone capture and is reset at hangup', a
   route.close()
   assert.equal(navigator.audioSession.type, 'auto')
 })
+
+test('keep one playback context for the whole call and release once', (t) => {
+  let closes = 0
+  globalThis.AudioContext = class {
+    state = 'running'
+    async close() {
+      closes++
+      this.state = 'closed'
+    }
+  }
+  t.after(() => {
+    delete globalThis.AudioContext
+  })
+  const route = new CallOutput()
+  const first = route.playback(24000)
+  assert.equal(route.playback(24000), first)
+  assert.equal(closes, 0)
+  route.close()
+  route.close()
+  assert.equal(closes, 1)
+})

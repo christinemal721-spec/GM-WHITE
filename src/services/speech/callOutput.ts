@@ -10,6 +10,16 @@ export class CallOutput {
   private mode = false
   private closed = false
   private busy = false
+  // Create on the original tap, retain through microphone and model turns.
+  playback(sampleRate: number): AudioContext {
+    if (this.closed) {
+      throw new Error('Call ended')
+    }
+    if (!this.context || this.context.state === 'closed') {
+      this.context = new AudioContext({ sampleRate })
+    }
+    return this.context
+  }
   async attach(context: OutputContext) {
     this.context = context
     if (this.sink) {
@@ -53,6 +63,9 @@ export class CallOutput {
   }
   close() {
     this.closed = true
+    if (this.context && this.context.state !== 'closed') {
+      void this.context.close?.().catch(() => {})
+    }
     this.context = undefined
     setCallMode(undefined)
   }

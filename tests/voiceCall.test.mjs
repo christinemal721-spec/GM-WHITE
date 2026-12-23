@@ -85,7 +85,7 @@ globalThis.voiceMocks = {
   toggleReadAloud: (_, text, error) => {
     if (failTTS) {
       endSpeech()
-      error(Object.assign(new Error('No TTS'), { status: 404 }))
+      error(Object.assign(new Error('No TTS'), { status: failTTS === true ? 404 : failTTS }))
       return
     }
     spoken = text
@@ -271,4 +271,44 @@ test('cancel during audio check never opens microphone or records a greeting', a
   await tick()
   assert.deepEqual(states, ['preparingSpeech'])
   assert.deepEqual(logs, [])
+})
+
+test('failed silence prompt goes back to listening without dropping the call', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setInterval'] })
+  t.after(() => {
+    failTTS = false
+  })
+  let phase
+  const call = startCall('chat', (p) => (phase = p))
+  endSpeech()
+  await tick()
+  failTTS = 503
+  t.mock.timers.tick(25000)
+  await tick()
+  assert.equal(phase, 'listening')
+  call.close()
+})
+test('rate limit retries the same reply without sending twice or restarting', async (t) => {
+  t.after(() => {
+    failTTS = false
+  })
+  let phase
+  const count = sent.length
+  const call = startCall('chat', (p) => (phase = p))
+  endSpeech()
+  await tick()
+  finishRecord()
+  await tick()
+  failTTS = 429
+  endReply()
+  await tick()
+  assert.equal(phase, 'audioRateFailed')
+  failTTS = false
+  assert.equal(call.retry(), true)
+  assert.equal(spoken, 'welcome')
+  endSpeech()
+  await tick()
+  assert.equal(phase, 'listening')
+  assert.equal(sent.length, count + 1)
+  call.close()
 })

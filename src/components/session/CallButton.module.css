@@ -332,3 +332,12 @@ body [data-chat-header] button.mobile {
     opacity: 1;
   }
 }
+
+.actions button[aria-pressed='true'] {
+  color: var(--white-on-glass);
+  font-weight: 600;
+}
+.mini button[aria-pressed='true'] {
+  background: var(--white-accent);
+  color: var(--white-on-accent);
+}

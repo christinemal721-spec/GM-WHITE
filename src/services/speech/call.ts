@@ -18,6 +18,10 @@ export type Phase =
   | 'preparingSpeech'
   | 'speaking'
   | 'playbackFailed'
+  | 'audioTimeoutFailed'
+  | 'audioServiceFailed'
+  | 'audioRateFailed'
+  | 'audioContentFailed'
   | 'micFailed'
   | 'speechFailed'
   | 'replyFailed'
@@ -98,8 +102,8 @@ function serverSpeech(
     const timer = setTimeout(() => {
       cleanup()
       stopReadAloud()
-      reject(new Error('Speech timeout'))
-    }, 8000)
+      reject(new DOMException('Speech timeout', 'TimeoutError'))
+    }, 15000)
     signal.addEventListener('abort', cancel, { once: true })
     try {
       toggleReadAloud(
@@ -143,6 +147,7 @@ export function startCall(
 ) {
   const entries: CallEntry[] = []
   let started: number | undefined
+  let retryAudio: { key: string; text: string } | undefined
   let opening = true
   let prompted = false
 
@@ -180,7 +185,7 @@ export function startCall(
   }
   async function loop() {
     while (!closed) {
-      if (muted) {
+      if (muted && !retryAudio) {
         phase('mutedCall')
         return
       }
@@ -196,6 +201,13 @@ export function startCall(
         if (opening) {
           opening = false
           await speak('call-opening', greeting(), signal)
+          activity()
+          continue
+        }
+        if (retryAudio) {
+          const { key, text } = retryAudio
+          await speak(key, text, signal)
+          retryAudio = undefined
           activity()
           continue
         }
@@ -233,7 +245,12 @@ export function startCall(
               useSettings.getState().locale === 'en-US'
                 ? 'Take your time. I’m here.'
                 : '嗯，我还在。慢慢来。'
-            await speak('call-quiet', cue, signal)
+            try {
+              await speak('call-quiet', cue, signal)
+            } catch {
+              // A failed optional nudge must not end an otherwise usable call.
+              activity()
+            }
           }
           continue
         }
@@ -278,13 +295,25 @@ export function startCall(
         if (!answer) {
           continue
         }
+        retryAudio = { key: reply.id, text: answer }
         await speak(reply.id, answer, signal)
+        retryAudio = undefined
         activity()
       } catch (error) {
         if (signal.aborted) {
           continue
         }
         const status = (error as { status?: number } | null)?.status
+        const audioFailure: Phase =
+          error instanceof DOMException && error.name === 'TimeoutError'
+            ? 'audioTimeoutFailed'
+            : status === 429
+              ? 'audioRateFailed'
+              : status === 400
+                ? 'audioContentFailed'
+                : status !== undefined || (error as { kind?: string } | null)?.kind === 'network'
+                  ? 'audioServiceFailed'
+                  : 'playbackFailed'
         const unsupported =
           (state === 'preparingSpeech' || state === 'recognizing') &&
           (status === 404 || status === 405 || status === 501 || error instanceof UnsupportedSpeech)
@@ -292,7 +321,7 @@ export function startCall(
           unsupported
             ? 'unsupportedCall'
             : state === 'speaking' || state === 'preparingSpeech'
-              ? 'playbackFailed'
+              ? audioFailure
               : state === 'answering'
                 ? 'replyFailed'
                 : state === 'connecting' || state === 'listening'
@@ -317,7 +346,15 @@ export function startCall(
         finish?.(id, Math.max(0, Math.floor((Date.now() - started) / 1000)), entries.slice())
       }
     },
+    retry() {
+      if (!closed && !current && retryAudio) {
+        void loop()
+        return true
+      }
+      return false
+    },
     interrupt() {
+      retryAudio = undefined
       activity()
       current?.abort()
     },

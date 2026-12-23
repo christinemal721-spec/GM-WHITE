@@ -1,4 +1,4 @@
-import type {CallOutput} from './callOutput.js'
+import type { CallOutput } from './callOutput.js'
 import { create } from 'zustand'
 import type { TranslationMessage } from '../../i18n/index.js'
 import { ApiError } from '../api/client.js'
@@ -24,13 +24,13 @@ export const useReadAloud = create<ReadAloudState>(() => ({ messageId: null, sta
 /** 首帧前多缓冲一点，减少网络抖动造成的断续 */
 const START_DELAY = 0.1
 
-let current: { controller: AbortController; context: AudioContext } | null = null
+let current: { controller: AbortController; release: () => void } | null = null
 
 const finish = (controller: AbortController) => {
   if (current?.controller !== controller) {
     return
   }
-  void current.context.close()
+  current.release()
   current = null
   useReadAloud.setState({ messageId: null, status: 'idle' })
 }
@@ -90,8 +90,20 @@ export const toggleReadAloud = (
     return
   }
   const controller = new AbortController()
-  const context = new AudioContext({ sampleRate: TTS_SAMPLE_RATE })
-  current = { controller, context }
+  const context =
+    callOutput?.playback(TTS_SAMPLE_RATE) ?? new AudioContext({ sampleRate: TTS_SAMPLE_RATE })
+  // Disconnect this turn immediately on stop, without losing the unlocked context.
+  const channel = context.createGain()
+  channel.connect(context.destination)
+  current = {
+    controller,
+    release() {
+      channel.disconnect()
+      if (!callOutput) {
+        void context.close().catch(() => {})
+      }
+    },
+  }
   useReadAloud.setState({ messageId, status: 'loading' })
   // 音色在开始朗读时读取，设置中切换后下一次朗读生效
   const { apiKey, ttsVoice } = useSettings.getState()
@@ -101,17 +113,43 @@ export const toggleReadAloud = (
     let lastSource: AudioBufferSourceNode | null = null
     let rest = new Uint8Array(0)
     try {
-      if (context.state === 'suspended') {
-        await context.resume()
+      if (context.state !== 'running') {
+        let timer: ReturnType<typeof setTimeout> | undefined
+        try {
+          await Promise.race([
+            context.resume(),
+            new Promise<never>((_, reject) => {
+              timer = setTimeout(
+                () => reject(new DOMException('Playback suspended', 'NotAllowedError')),
+                4000
+              )
+            }),
+          ])
+        } finally {
+          clearTimeout(timer)
+        }
       }
-      if (controller.signal.aborted) {return}
-      if (callOutput) {await callOutput.attach(context)}
-      if (controller.signal.aborted) {return}
+      if (controller.signal.aborted) {
+        return
+      }
+      if (callOutput) {
+        await callOutput.attach(context)
+      }
+      if (controller.signal.aborted) {
+        return
+      }
       const stream = await synthesize(apiKey ?? '', text, ttsVoice, controller.signal)
+      if (controller.signal.aborted) {
+        void stream.cancel().catch(() => {})
+        return
+      }
       const reader = stream.getReader()
       controller.signal.addEventListener('abort', () => void reader.cancel().catch(() => {}))
       for (;;) {
         const { done, value } = await reader.read()
+        if (controller.signal.aborted) {
+          return
+        }
         if (done) {
           break
         }
@@ -127,7 +165,7 @@ export const toggleReadAloud = (
         buffer.copyToChannel(samples, 0)
         const source = context.createBufferSource()
         source.buffer = buffer
-        source.connect(context.destination)
+        source.connect(channel)
         // 网络慢于播放时从当前时间续上，不补播过去的时间
         nextTime = Math.max(nextTime, context.currentTime + (lastSource ? 0 : START_DELAY))
         source.start(nextTime)

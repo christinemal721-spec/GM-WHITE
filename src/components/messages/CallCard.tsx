@@ -35,7 +35,7 @@ export function CallCard({ call, visible }: { call: CallRecord; visible: Map<str
         {rows.map(
           (row, i) =>
             row && (
-              <div key={i} className={styles.row}>
+              <div key={i} className={styles.row} data-role={row.role}>
                 <strong>{row.role === 'user' ? (en ? 'You' : '我') : 'WHITE'}</strong>
                 {row.text || (en ? 'No response' : '未收到回复')}
               </div>

@@ -314,6 +314,7 @@ export function CallButton({
               tone="primary"
               icon={mic}
               aria-label={label}
+              aria-pressed={muted}
               onClick={toggleMute}
             />
           )}
@@ -412,7 +413,14 @@ export function CallButton({
                 </div>
                 <div className={styles.actions}>
                   {failed ? (
-                    <button type="button" onClick={begin}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!call.current?.retry()) {
+                          begin()
+                        }
+                      }}
+                    >
                       <span>{phone}</span>
                       {t('callRetry')}
                     </button>

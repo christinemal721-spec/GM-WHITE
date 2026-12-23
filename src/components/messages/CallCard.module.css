@@ -4,17 +4,28 @@
   max-width: min(88%, 480px);
   margin: 16px 0 20px auto;
   padding: 13px 18px;
-  background: var(--white-bubble-fill);
+  position: relative;
+  isolation: isolate;
   color: var(--white-bubble-ink);
-  border-radius: 22px;
+  border-radius: 22px 22px 8px 22px;
   line-height: 1.65;
-  font-size: 15px;
+  font-size: calc(15px * var(--white-font-scale, 1));
   overflow-wrap: anywhere;
+}
+.record::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--white-bubble-fill);
+  opacity: var(--gm-bubble, 1);
 }
 .heading,
 .record summary {
   color: var(--white-on-glass);
-  font-size: 14px;
+  font-size: calc(14px * var(--white-font-scale, 1));
 }
 .heading {
   display: flex;
@@ -26,8 +37,53 @@
 }
 .record summary {
   cursor: pointer;
-  padding-top: 8px;
+  list-style: none;
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  margin: 5px 0 -6px -8px;
+  padding: 7px 8px;
+  border-radius: 12px;
+  font-weight: 500;
   user-select: none;
+}
+.record summary::-webkit-details-marker {
+  display: none;
+}
+.record summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.record details[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.record details[open] summary,
+.record summary:active,
+.record summary:focus-visible {
+  background: color-mix(
+    in srgb,
+    var(--white-on-glass) calc(12% * var(--gm-bubble, 1)),
+    transparent
+  );
+}
+@media (hover: hover) {
+  .record summary:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .record summary::after {
+    transition: transform 0.18s ease;
+  }
+  .record summary {
+    transition: background-color 0.18s ease;
+  }
 }
 .record details[open] summary span:first-child,
 .record details:not([open]) summary span:last-child {
@@ -40,6 +96,10 @@
 .row strong {
   display: block;
   font-size: 12px;
-  opacity: 0.72;
+  color: var(--white-on-glass);
   letter-spacing: 0.04em;
+}
+
+.row[data-role='user'] strong {
+  color: var(--white-bubble-ink);
 }
