@@ -42,3 +42,37 @@ export function groupCalls(calls: CallRecord[], messages: Message[], jump?: stri
   }
   return { visible, hidden, cards }
 }
+
+// An anchor only positions the card. It is never an instruction to delete that message.
+export function callUserIds(call: CallRecord, path: Message[]) {
+  const visible = new Map(path.map((m) => [m.id, m]))
+  const ids: string[] = []
+  for (const entry of call.entries) {
+    if ('cue' in entry) continue
+    const message = visible.get(entry.messageId)
+    if (!message) return null
+    if (message.role === 'user') ids.push(message.id)
+  }
+  return ids
+}
+
+export function pruneCalls(calls: CallRecord[], removed: Set<string>, before: Message[]) {
+  const parents = new Map(before.map((m) => [m.id, m.parentId ?? null]))
+  return calls.flatMap((call) => {
+    const entries = call.entries.filter((e) => 'cue' in e || !removed.has(e.messageId))
+    if (entries.length !== call.entries.length) {
+      const last = entries.flatMap((e) => ('messageId' in e ? [e.messageId] : [])).at(-1)
+      return last ? [{ ...call, entries, anchor: last, summary: undefined }] : []
+    }
+    if (!call.anchor || !removed.has(call.anchor)) return [call]
+    // An independent greeting can share the previous round's anchor.
+    let anchor: string | null = call.anchor
+    const visited = new Set<string>()
+    while (anchor && removed.has(anchor)) {
+      if (visited.has(anchor)) return []
+      visited.add(anchor)
+      anchor = parents.get(anchor) ?? null
+    }
+    return [{ ...call, anchor }]
+  })
+}

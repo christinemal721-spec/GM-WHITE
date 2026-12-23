@@ -103,3 +103,22 @@
 .row[data-role='user'] strong {
   color: var(--white-bubble-ink);
 }
+
+.remove {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -8px -10px -8px auto;
+  border: 0;
+  border-radius: 12px;
+  color: inherit;
+  background: transparent;
+  opacity: 0.76;
+  cursor: pointer;
+}
+.remove:active,
+.remove:focus-visible {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}

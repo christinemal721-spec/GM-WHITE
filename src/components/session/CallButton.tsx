@@ -1,6 +1,8 @@
-import { saveCall } from '../../services/chat/store.js'
+import { requestMicrophone } from '../../services/speech/recorder.js'
+import { TTS_SAMPLE_RATE } from '../../services/api/speech.js'
+import { prepareCall, saveCall } from '../../services/chat/store.js'
 import { CallOutput } from '../../services/speech/callOutput.js'
-import { resolveApiProtocol } from '../../services/settings.js'
+import { resolveApiProtocol, useSettings } from '../../services/settings.js'
 import { createPortal } from 'react-dom'
 import { useEffect } from 'react'
 import { ChatPhoto } from '../settings/Appearance.js'
@@ -128,6 +130,7 @@ export function CallButton({
   const [phase, setPhase] = useState<Phase>('connecting')
   const [muted, setMuted] = useState(false)
   const [view, setView] = useState<'off' | 'full' | 'mini'>('off')
+  const [peer, setPeer] = useState('')
   const [since, setSince] = useState(0)
 
   const notice = useRef<HTMLDialogElement>(null)
@@ -136,7 +139,18 @@ export function CallButton({
   const [routeError, setRouteError] = useState(false)
   const [checkFailed, setCheckFailed] = useState(false)
   const leaving = useRef<Animation>()
+  const microphone = useRef<MediaStream>()
+  const ring = useRef<() => void>()
+  const [requesting, setRequesting] = useState(false)
+  function stopRing() {
+    ring.current?.()
+    ring.current = undefined
+  }
   function release() {
+    stopRing()
+    microphone.current?.getTracks().forEach((track) => track.stop())
+    microphone.current = undefined
+    setRequesting(false)
     call.current?.close()
     call.current = undefined
     output.current?.close()
@@ -195,8 +209,10 @@ export function CallButton({
       window.removeEventListener('pagehide', dispose)
       dispose()
     }
-  }, [])
-  function begin() {
+  }, [id])
+  async function begin() {
+    if (output.current && !phase.endsWith('Failed')) return
+    setPhase('connecting')
     setCheckFailed(false)
     if (resolveApiProtocol() !== 'deepseek') {
       notice.current?.showModal()
@@ -214,8 +230,47 @@ export function CallButton({
     setRouteError(false)
     const device = new CallOutput()
     output.current = device
+    setRequesting(true)
+    let mic: MediaStream
+    try {
+      void device
+        .playback(TTS_SAMPLE_RATE)
+        .resume()
+        .catch(() => {})
+      mic = await requestMicrophone()
+      if (output.current !== device) {
+        mic.getTracks().forEach((track) => track.stop())
+        return
+      }
+      microphone.current = mic
+      for (const track of mic.getAudioTracks()) track.enabled = false
+      if (!mic.getAudioTracks().length) throw new Error('Missing microphone')
+    } catch {
+      if (output.current !== device) return
+      release()
+      setPhase('micFailed')
+      notice.current?.showModal()
+      return
+    }
+    setRequesting(false)
     let connected = false
-    setPhase('connecting')
+    let context: ReturnType<typeof prepareCall>
+    try {
+      context = prepareCall(id)
+      setPeer(context.names.assistant)
+    } catch {
+      release()
+      setCheckFailed(true)
+      notice.current?.showModal()
+      return
+    }
+    if (useSettings.getState().soundEffects) {
+      try {
+        ring.current = device.ring()
+      } catch {
+        /* Optional feedback */
+      }
+    }
     expand()
     call.current = startCall(
       id,
@@ -239,8 +294,10 @@ export function CallButton({
           setSince((prev) => prev || Date.now())
         }
       },
-      saveCall,
-      device
+      (session, seconds, entries) =>
+        saveCall(session, seconds, entries, context.background, context.names),
+      device,
+      { mic, identity: context.identity, opening: context.opening, stopRing }
     )
   }
   async function toggleSpeaker() {
@@ -306,7 +363,7 @@ export function CallButton({
             aria-label={t('returnCall')}
             onClick={expand}
           >
-            {phone} WHITE {failed ? t('callRetry') : clock}
+            {phone} <span className={styles.peer}>{peer}</span> {failed ? t('callRetry') : clock}
           </button>
           {!failed && (
             <IconButton
@@ -331,7 +388,7 @@ export function CallButton({
           size="xl"
           tone="primary"
           className={mobile ? styles.mobile : styles.trigger}
-          disabled={disabled}
+          disabled={disabled || requesting}
           aria-label={t('voiceCall')}
           icon={phone}
           onClick={begin}
@@ -341,14 +398,30 @@ export function CallButton({
         <dialog
           className={styles.notice}
           ref={notice}
-          aria-label={t(checkFailed ? 'callCheckFailed' : 'unsupportedCall')}
+          aria-label={t(
+            phase === 'micFailed'
+              ? 'micFailed'
+              : checkFailed
+                ? 'callCheckFailed'
+                : 'unsupportedCall'
+          )}
           onCancel={(e) => {
             e.preventDefault()
             close()
           }}
         >
-          <strong role="status">{t(checkFailed ? 'callCheckFailed' : 'unsupportedCall')}</strong>
-          <small>{t(checkFailed ? 'callCheckHint' : 'unsupportedCallHint')}</small>
+          <strong role="status">
+            {t(
+              phase === 'micFailed'
+                ? 'micFailed'
+                : checkFailed
+                  ? 'callCheckFailed'
+                  : 'unsupportedCall'
+            )}
+          </strong>
+          {phase !== 'micFailed' && (
+            <small>{t(checkFailed ? 'callCheckHint' : 'unsupportedCallHint')}</small>
+          )}
           <button type="button" onClick={close}>
             {t('confirm')}
           </button>
@@ -403,7 +476,10 @@ export function CallButton({
                   aria-label={t('foldCall')}
                   onClick={fold}
                 />
-                <div>WHITE{clock}</div>
+                <div className={styles.peerTitle}>
+                  <span className={styles.peer}>{peer}</span>
+                  {clock}
+                </div>
               </div>
               <div className={styles.bottom}>
                 <div className={styles.status} role="status">

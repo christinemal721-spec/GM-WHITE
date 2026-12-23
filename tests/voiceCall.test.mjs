@@ -312,3 +312,50 @@ test('rate limit retries the same reply without sending twice or restarting', as
   assert.equal(sent.length, count + 1)
   call.close()
 })
+
+test('prepared greeting rings until playback and does not submit a fake turn', async () => {
+  const count = sent.length
+  const events = []
+  let resolve
+  const call = startCall('chat', (p) => events.push(p), undefined, undefined, {
+    identity: 'test',
+    mic: {},
+    opening: () =>
+      new Promise((done) => {
+        resolve = done
+      }),
+    stopRing: () => events.push('silent'),
+  })
+  assert.deepEqual(events, [])
+  resolve('你好，小舟。')
+  await tick()
+  assert.equal(spoken, '你好，小舟。')
+  assert.deepEqual(events, ['preparingSpeech', 'silent', 'speaking'])
+  assert.equal(sent.length, count)
+  endSpeech()
+  await tick()
+  assert.equal(events.at(-1), 'listening')
+  call.close()
+  await tick()
+})
+
+test('closing while preparing ignores a late greeting', async () => {
+  let resolve, signal
+  const events = []
+  const call = startCall('chat', (p) => events.push(p), undefined, undefined, {
+    identity: '',
+    mic: {},
+    stopRing: () => {},
+    opening: (s) => {
+      signal = s
+      return new Promise((done) => {
+        resolve = done
+      })
+    },
+  })
+  call.close()
+  assert.ok(signal.aborted)
+  resolve('late')
+  await tick()
+  assert.deepEqual(events, [])
+})

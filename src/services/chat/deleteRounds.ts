@@ -1,3 +1,4 @@
+import { pruneCalls } from './callRecord.js'
 import { getVisibleMessages, normalizeSession } from './branches.js'
 import { buildSummary } from './context.js'
 import { getContextRounds } from './reply.js'
@@ -112,6 +113,7 @@ export const deleteRoundsFromSession = (
 
   session = {
     ...session,
+    ...(original.calls?.length ? { calls: pruneCalls(original.calls, removedIds, original.messages) } : {}),
     contextExcluded: session.contextExcluded?.filter((id) => !removedUsers.has(id)),
     ...(compress ? { contextCompress: Math.max(0, compress - compressRemoved) } : {}),
     ...(summaryBlocks ? { summaryBlocks } : {}),

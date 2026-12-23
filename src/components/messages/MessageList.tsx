@@ -894,7 +894,7 @@ export const MessageList = ({
   const uploadRetryId = getUploadRetryId(messages, streaming)
   const grouped= !selecting && session.calls?.length ? groupCalls(session.calls,messages,target?.messageId??jumped) : null
   const cardsAt=(anchor:string|null)=>grouped?.cards.get(anchor)?.map(call=>
-    <CallCard key={call.id} call={call} visible={grouped.visible}/>
+    <CallCard sessionId={session.id} key={call.id} call={call} visible={grouped.visible}/>
   )
 
   return (

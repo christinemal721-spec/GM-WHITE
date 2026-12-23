@@ -27,29 +27,38 @@ export type Phase =
   | 'replyFailed'
   | 'mutedCall'
 
-async function record(signal: AbortSignal, phase: (p: Phase) => void, activity: () => void) {
+async function record(
+  signal: AbortSignal,
+  phase: (p: Phase) => void,
+  activity: () => void,
+  mic?: MediaStream
+) {
   const endpoint = createEndpoint()
   let finish!: () => void
   const ready = new Promise<void>((resolve) => {
     finish = resolve
   })
-  const recording = await startRecording(finish, {
-    get started() {
-      return endpoint.started
+  const recording = await startRecording(
+    finish,
+    {
+      get started() {
+        return endpoint.started
+      },
+      push(samples) {
+        const done = endpoint.push(samples)
+        if (endpoint.started) {
+          activity()
+        }
+        return done
+      },
     },
-    push(samples) {
-      const done = endpoint.push(samples)
-      if (endpoint.started) {
-        activity()
-      }
-      return done
-    },
-  })
+    mic
+  )
   if (signal.aborted) {
     recording.cancel()
     return ''
   }
-  phase('listening')
+  if (!mic) phase('listening')
   const abort = () => {
     recording.cancel()
     finish()
@@ -143,7 +152,13 @@ export function startCall(
   id: string,
   update: (phase: Phase) => void,
   finish?: (id: string, seconds: number, entries: CallEntry[]) => void,
-  output?: CallOutput
+  output?: CallOutput,
+  setup?: {
+    mic: MediaStream
+    opening: (signal: AbortSignal) => Promise<string>
+    stopRing: () => void
+    identity: string
+  }
 ) {
   const entries: CallEntry[] = []
   let started: number | undefined
@@ -164,6 +179,7 @@ export function startCall(
         entries.push({ cue: text })
       }
       if (!signal.aborted) {
+        if (!started) setup?.stopRing()
         phase('speaking')
       }
     }
@@ -200,7 +216,9 @@ export function startCall(
         // Short call cues never impersonate a user or alter the chat history.
         if (opening) {
           opening = false
-          await speak('call-opening', greeting(), signal)
+          const hello = setup ? await setup.opening(signal) : greeting()
+          if (signal.aborted) continue
+          await speak('call-opening', hello, signal)
           activity()
           continue
         }
@@ -229,8 +247,8 @@ export function startCall(
           }
         }, 500)
         try {
-          phase('connecting')
-          text = (await record(capture.signal, phase, activity)).trim()
+          phase(setup ? 'listening' : 'connecting')
+          text = (await record(capture.signal, phase, activity, setup?.mic)).trim()
         } finally {
           clearInterval(timer)
           signal.removeEventListener('abort', cancel)
@@ -257,7 +275,23 @@ export function startCall(
         prompted = false
         activity()
         phase('answering')
-        if (!sendMessage(id, null, text)) {
+        if (
+          !sendMessage(
+            id,
+            null,
+            text,
+            setup
+              ? [
+                  setup.identity,
+                  ...entries
+                    .slice(-1)
+                    .flatMap((e) =>
+                      'cue' in e ? ['你刚才在电话里说过：' + JSON.stringify(e.cue)] : []
+                    ),
+                ].join('\n')
+              : undefined
+          )
+        ) {
           throw new Error('Unavailable')
         }
         const sent = useChatStore.getState().sessionCache[id]
@@ -361,7 +395,11 @@ export function startCall(
     mute(value: boolean) {
       activity()
       muted = value
-      if (value && ['connecting', 'listening', 'recognizing'].includes(state)) {
+      if (
+        value &&
+        started !== undefined &&
+        ['connecting', 'listening', 'recognizing'].includes(state)
+      ) {
         current?.abort()
       }
       if (!value && state === 'mutedCall') {

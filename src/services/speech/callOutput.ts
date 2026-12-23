@@ -20,6 +20,36 @@ export class CallOutput {
     }
     return this.context
   }
+  // Schedule only one soft double pulse at a time on the call's actual output.
+  ring() {
+    const context = this.context
+    if (!context || context.state === 'closed') return () => {}
+    const bus = context.createGain()
+    bus.connect(context.destination)
+    const pulse = () => {
+      for (const [delay, hz] of [
+        [0, 392],
+        [0.24, 493.88],
+      ]) {
+        const at = context.currentTime + delay
+        const osc = context.createOscillator()
+        const gain = context.createGain()
+        osc.frequency.value = hz
+        gain.gain.setValueAtTime(0, at)
+        gain.gain.linearRampToValueAtTime(0.035, at + 0.035)
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.38)
+        osc.connect(gain).connect(bus)
+        osc.start(at)
+        osc.stop(at + 0.4)
+      }
+    }
+    pulse()
+    const timer = setInterval(pulse, 3100)
+    return () => {
+      clearInterval(timer)
+      bus.disconnect()
+    }
+  }
   async attach(context: OutputContext) {
     this.context = context
     if (this.sink) {

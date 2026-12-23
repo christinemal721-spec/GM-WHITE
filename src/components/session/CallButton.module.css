@@ -341,3 +341,19 @@ body [data-chat-header] button.mobile {
   background: var(--white-accent);
   color: var(--white-on-accent);
 }
+
+.peerTitle {
+  min-width: 0;
+}
+.peer {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: 0.015em;
+}
+.resume .peer {
+  max-width: 32vw;
+}

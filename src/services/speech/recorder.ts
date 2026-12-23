@@ -21,14 +21,26 @@ export type Recording = {
   analyser: AnalyserNode
 }
 
+export const requestMicrophone = () =>
+  navigator.mediaDevices.getUserMedia({
+    audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+  })
+
 /** 开始录音；到达时长上限时调用 onLimit，由调用方决定何时 stop */
-export const startRecording = async (onLimit: () => void, endpoint?: {push: (samples: Float32Array) => boolean; readonly started: boolean}): Promise<Recording> => {
+export const startRecording = async (
+  onLimit: () => void,
+  endpoint?: { push: (samples: Float32Array) => boolean; readonly started: boolean },
+  shared?: MediaStream
+): Promise<Recording> => {
   enterRecordingSession()
   let stream: MediaStream
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
-    })
+    stream = shared ?? (await requestMicrophone())
+    if (shared) {
+      const track = shared.getAudioTracks()[0]
+      if (!track || track.readyState === 'ended') throw new Error('Microphone disconnected')
+      track.enabled = true
+    }
   } catch (error) {
     leaveRecordingSession()
     throw error
@@ -56,7 +68,8 @@ export const startRecording = async (onLimit: () => void, endpoint?: {push: (sam
       }
     }
     for (const track of stream.getTracks()) {
-      track.stop()
+      if (shared) track.enabled = false
+      else track.stop()
     }
     // 录音上下文关闭后再重置音频会话，音量键和扬声器才会切回媒体模式
     void (context?.close() ?? Promise.resolve()).catch(() => {}).finally(leaveRecordingSession)
