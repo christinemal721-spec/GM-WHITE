@@ -38,6 +38,7 @@ import {
   setTtsVoice,
   setFontSize,
   setSoundEffects,
+  setBoldTitles,
   setAutoCollapseThinking,
   setAutoCompact,
   setAutoBackup,
@@ -159,6 +160,7 @@ const SettingsContent = ({
               <PaletteSetting />
               <LocaleSetting />
               <FontSizeSetting />
+              <TitleWeightSetting />
               <h3 className="wm-section">{t('uiChat')}</h3>
               <AutoCollapseThinkingSetting />
               <AutoCompactSetting />
@@ -1252,4 +1254,11 @@ const ExportHistory = ({ disabled }: { disabled: boolean }) => {
       }
     />
   )
+}
+
+const TitleWeightSetting = () => {
+  const t = useTranslate()
+  const bold = useSettings(state => state.boldTitles)
+  return <SettingCell label={t('boldTitles')} description={t('boldHint')} status={null}
+    action={<Switch label={t('boldTitles')} value={bold} onChange={setBoldTitles} />} />
 }

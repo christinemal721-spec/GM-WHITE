@@ -11,11 +11,11 @@ import styles from './MobileHeader.module.css'
 export const MobileHeader = ({
   title,
   onContext,
-  temperature,
+  call,
 }: {
   title?: string
   onContext?: () => void
-  temperature?: ReactNode
+  call?: ReactNode
 }) => {
   const t = useTranslate()
   const ref = useNoPageBounce<HTMLDivElement>(true)
@@ -39,7 +39,7 @@ export const MobileHeader = ({
               {title}
             </span>
           </div>
-          <div className="ocean-tools">{temperature}{onContext ? (
+          <div className="ocean-tools">{call}{onContext ? (
             <IconButton
               size="xl"
               tone="primary"

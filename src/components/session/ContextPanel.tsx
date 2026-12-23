@@ -17,6 +17,7 @@ import { validCompaction } from '../../services/chat/compaction.js'
 import { setAutoCompact, useSettings } from '../../services/settings.js'
 import { Button } from '../base/Button.js'
 import { Modal } from '../base/Modal.js'
+import { TemperatureControl } from './TemperatureControl.js'
 import styles from './ContextPanel.module.css'
 import { useEdgeSwipeBack } from '../historySearch/useEdgeSwipeBack.js'
 
@@ -376,6 +377,10 @@ export const ContextPanel = ({ session, onClose }: { session: Session; onClose: 
             </div>
           ) : null}
 
+          <details className={styles.card}>
+            <summary style={{cursor:'pointer'}}>{t('advancedParams')}</summary>
+            <TemperatureControl key={session.id} session={session} />
+          </details>
           {/* 用量：这次大概要发多少 */}
           <section className={styles.card}>
             <div className={styles.label}>{t('contextEstimateLabel')}</div>

@@ -22,7 +22,7 @@ export type Recording = {
 }
 
 /** 开始录音；到达时长上限时调用 onLimit，由调用方决定何时 stop */
-export const startRecording = async (onLimit: () => void): Promise<Recording> => {
+export const startRecording = async (onLimit: () => void, endpoint?: {push: (samples: Float32Array) => boolean; readonly started: boolean}): Promise<Recording> => {
   enterRecordingSession()
   let stream: MediaStream
   try {
@@ -79,7 +79,13 @@ export const startRecording = async (onLimit: () => void): Promise<Recording> =>
       }
       chunks.push(new Float32Array(event.inputBuffer.getChannelData(0)))
       length += BUFFER_SIZE
-      if (length >= MAX_SECONDS * SAMPLE_RATE) {
+      const ended = endpoint?.push(chunks[chunks.length - 1])
+      // Keep a short lead-in, never upload a long wait before speech.
+      if (endpoint && !endpoint.started && chunks.length > 2) {
+        chunks.shift()
+        length -= BUFFER_SIZE
+      }
+      if (ended || length >= MAX_SECONDS * SAMPLE_RATE) {
         limited = true
         onLimit()
       }

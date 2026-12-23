@@ -975,14 +975,19 @@ export const stopReply = (sessionId: string) => getStreamController(sessionId)?.
  */
 export const sendMessage = (
   targetSessionId: string | null,
-  edit?: { id: string; draftKey: string; files: FileAttachment[] } | null
+  edit?: { id: string; draftKey: string; files: FileAttachment[] } | null,
+  transcript?: string
 ) => {
   if (edit && !targetSessionId) {return false}
   const key = edit?.draftKey ?? targetSessionId
   if (get().importingHistory || !get().ready) {
     return false
   }
-  const prepared = prepareDraftMessage(getDraft(key), useUploads.getState().tasks, edit?.files.length)
+  // Call turns leave the composer's existing draft and pending attachments intact.
+  if (transcript !== undefined && (edit || !transcript.trim())) {return false}
+  const prepared = transcript !== undefined
+    ? { text: transcript.trim(), files: [] }
+    : prepareDraftMessage(getDraft(key), useUploads.getState().tasks, edit?.files.length)
   if (!prepared) {
     return false
   }
@@ -1048,7 +1053,7 @@ export const sendMessage = (
       ...files.map(({ id, blob }) => ({ id, blob })),
     ])
   }
-  pendingDrafts.set(sessionId, clearSentDraft(key))
+  if (transcript === undefined) {pendingDrafts.set(sessionId, clearSentDraft(key))}
   persist(sessionId)
   void streamReply(sessionId, reply, { history, question })
   return true

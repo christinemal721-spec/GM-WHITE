@@ -12,7 +12,8 @@ import { useRoundSelection } from '../messages/roundSelection.js'
 import { CacheBadge, lastCacheRate } from './CacheBadge.js'
 import { ContextPanel } from './ContextPanel.js'
 import { MobileHeader } from './MobileHeader.js'
-import { TemperatureControl } from './TemperatureControl.js'
+import { CallButton } from './CallButton.js'
+import { useSettings } from '../../services/settings.js'
 import styles from './SessionView.module.css'
 
 /** 会话页：标题栏（移动端为顶栏）+ 消息列表，输入框吸底 */
@@ -34,23 +35,25 @@ export const SessionView = ({
     }
   }, [selecting])
   const isMobile = useIsMobile()
+  const [voiceBusy, setVoiceBusy] = useState(false)
+  const bold = useSettings(state => state.boldTitles)
   const title = session.title || t('untitledChat')
   const [contextOpen, setContextOpen] = useState(false)
   const inputRef = useNoPageBounce<HTMLDivElement>(isMobile)
   return (
-    <div className={styles.view} data-conversation="">
+    <div className={styles.view} data-conversation="" data-light-titles={!bold || undefined}>
       {isMobile ? (
         <MobileHeader
           title={title}
           onContext={() => setContextOpen(true)}
-          temperature={<TemperatureControl key={session.id} session={session} mobile />}
+          call={<CallButton key={session.id} id={session.id} disabled={streaming || selecting || voiceBusy} mobile />}
         />
       ) : (
         <div className={styles.header} data-chat-header="">
           <div className={clsx(styles.title, siderCollapsed && styles.withCollapsedSider)}>
             <span title={title} className={styles.titleText}>{title}</span>
           </div>
-          <TemperatureControl key={session.id} session={session} />
+          <CallButton key={session.id} id={session.id} disabled={streaming || selecting || voiceBusy} />
           <button
             className={styles.contextButton}
             type="button"
@@ -77,7 +80,7 @@ export const SessionView = ({
             ) : (
               // 从多选退回时，输入框轻轻升起，而不是直接冒出来
               <div className={styles.inputSwap} data-motion={swapped ? 'rise' : undefined}>
-                <ChatInput sessionId={session.id} />
+                <ChatInput sessionId={session.id} onVoiceBusy={setVoiceBusy} />
                 <div className={styles.inputFoot}>
                   <span className={styles.caveat}>{t('contentCaveat')}</span>
                   <CacheBadge rate={lastCacheRate(session)} />

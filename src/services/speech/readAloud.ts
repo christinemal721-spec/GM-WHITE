@@ -129,7 +129,7 @@ export const toggleReadAloud = (
           useReadAloud.setState({ status: 'playing' })
         }
       }
-      if (lastSource) {
+      if (lastSource && nextTime > context.currentTime) {
         lastSource.onended = () => finish(controller)
       } else {
         finish(controller)

@@ -46,12 +46,12 @@ import { notifyComposerEngaged } from '../../utils/composerFocus.js'
 import { playSendSound } from '../../utils/sound.js'
 
 /** 输入框：自适应高度的文本框 + 文件 + 深度思考与智能搜索开关 + 语音输入 + 发送 / 停止 */
-export const ChatInput = memo(function ChatInput({ sessionId }: { sessionId: string | null }) {
+export const ChatInput = memo(function ChatInput({ sessionId, onVoiceBusy }: { sessionId: string | null; onVoiceBusy?: (busy: boolean) => void }) {
   // 切换目标时释放录音、转写和 DOM 状态；文字与附件由草稿服务保留。
-  return <Input key={sessionId === null ? 'new' : `session:${sessionId}`} sessionId={sessionId} />
+  return <Input key={sessionId === null ? 'new' : `session:${sessionId}`} sessionId={sessionId} onVoiceBusy={onVoiceBusy} />
 })
 
-const Input = ({ sessionId }: { sessionId: string | null }) => {
+const Input = ({ sessionId, onVoiceBusy }: { sessionId: string | null; onVoiceBusy?: (busy: boolean) => void }) => {
   const t = useTranslate()
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const { edit, finish, removeOriginal } = useComposerEdit(sessionId, textareaRef)
@@ -179,6 +179,10 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   )
 
   // 移动端录音时用频谱替代输入框内容
+  useLayoutEffect(() => {
+    onVoiceBusy?.(voice.status !== 'idle')
+    return () => onVoiceBusy?.(false)
+  }, [voice.status, onVoiceBusy])
   const recording = voice.status === 'recording'
 
   // 排队、上传中或上传失败的附件都留在输入框，全部上传成功后才能发送
