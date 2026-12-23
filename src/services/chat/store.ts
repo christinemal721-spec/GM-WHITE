@@ -1,5 +1,5 @@
 import { callNames, callHello } from './callOpening.js'
-import { turnStyle, spokenReply } from '../speech/spokenReply.js'
+import { markPastCalls, turnStyle, spokenReply } from '../speech/spokenReply.js'
 import {callRows, callUserIds} from './callRecord.js'
 import type {CallEntry,CallRecord} from './types.js'
 import { manualModel } from '../settings.js'
@@ -1659,7 +1659,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         const buildHistory = openAi ? history.map(localizeFiles) : history
         const buildQuestion = openAi ? localizeFiles(prepared.question) : prepared.question
         const built = buildRequestMessages(
-          buildHistory,
+          markPastCalls(buildHistory, getSession(sessionId)?.calls),
           buildQuestion,
           prepared.prefix,
           initial.thinking ?? false,

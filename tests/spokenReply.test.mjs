@@ -1,6 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { spokenReply, turnStyle, CALL_INSTRUCTIONS } from '../src/services/speech/spokenReply.ts'
+import {
+  markPastCalls,
+  spokenReply,
+  turnStyle,
+  CALL_INSTRUCTIONS,
+} from '../src/services/speech/spokenReply.ts'
 const message = (text, status = 'done') => ({ status, blocks: [{ type: 'text', text }] })
 const clean = (text, status) => spokenReply(message(text, status)).blocks[0].text
 test('remove performance cues in spoken turns, keep what WHITE says', () => {
@@ -71,4 +76,19 @@ test('second call uses fresh speech rules, then only the first text turn restore
     ''
   )
   assert.equal(clean('（耳机里传来（很轻的）闷笑）嗯。'), '嗯。')
+})
+
+test('call boundary remains visible after follow-ups without editing stored chat', () => {
+  const history = [
+    { role: 'user', id: 'q', content: '刚才说到哪里了' },
+    { role: 'assistant', id: 'a' },
+    { role: 'user', id: 'text', content: '继续' },
+  ]
+  const calls = [{ entries: [{ messageId: 'q' }, { messageId: 'a' }] }]
+  const marked = markPastCalls(history, calls)
+  assert.match(marked[0].content, /已挂断/)
+  assert.equal(history[0].content, '刚才说到哪里了')
+  assert.equal(marked[2], history[2])
+  assert.equal(markPastCalls(history, []), history)
+  assert.equal(markPastCalls([history[0], { id: 'other' }], calls)[0], history[0])
 })

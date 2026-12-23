@@ -23,7 +23,7 @@
   opacity: var(--gm-bubble, 1);
 }
 .heading,
-.record summary {
+.record :is(summary, .collapse) {
   color: var(--white-on-glass);
   font-size: calc(14px * var(--white-font-scale, 1));
 }
@@ -35,7 +35,7 @@
   margin-bottom: 4px;
   font-variant-numeric: tabular-nums;
 }
-.record summary {
+.record :is(summary, .collapse) {
   cursor: pointer;
   list-style: none;
   display: flex;
@@ -51,7 +51,7 @@
 .record summary::-webkit-details-marker {
   display: none;
 }
-.record summary::after {
+.record :is(summary, .collapse)::after {
   content: '';
   width: 6px;
   height: 6px;
@@ -59,10 +59,10 @@
   border-width: 0 1.5px 1.5px 0;
   transform: translateY(-2px) rotate(45deg);
 }
-.record details[open] summary::after {
+.record details[open] :is(summary, .collapse)::after {
   transform: translateY(2px) rotate(225deg);
 }
-.record details[open] summary,
+.record details[open] :is(summary, .collapse),
 .record summary:active,
 .record summary:focus-visible {
   background: color-mix(
@@ -72,16 +72,16 @@
   );
 }
 @media (hover: hover) {
-  .record summary:hover {
+  .record :is(summary, .collapse):hover {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .record summary::after {
+  .record :is(summary, .collapse)::after {
     transition: transform 0.18s ease;
   }
-  .record summary {
+  .record :is(summary, .collapse) {
     transition: background-color 0.18s ease;
   }
 }
@@ -91,10 +91,18 @@
 }
 .row {
   white-space: pre-wrap;
-  margin-top: 12px;
+  margin-top: 15px;
+  max-width: 90%;
+  text-align: left;
+}
+.row[data-role='user'] {
+  margin-left: auto;
+  text-align: right;
+  text-wrap: pretty;
 }
 .row strong {
   display: block;
+  margin-bottom: 3px;
   font-size: 12px;
   color: var(--white-on-glass);
   letter-spacing: 0.04em;
@@ -121,4 +129,11 @@
 .remove:focus-visible {
   opacity: 1;
   background: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+.record .collapse {
+  border: 0;
+  font-family: inherit;
+  min-height: 40px;
+  margin-top: 14px;
 }

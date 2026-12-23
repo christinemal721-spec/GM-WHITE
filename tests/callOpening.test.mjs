@@ -16,7 +16,7 @@ test('use explicit profile, respect changed names and fall back without invented
   )
   assert.deepEqual(
     callNames('', [{ user: '你好啊，云。', assistant: '“你好啊，Mira。' }], 'deepseek-flash'),
-    { assistant: '云', user: 'Mira' }
+    { assistant: '云', user: undefined }
   )
   assert.deepEqual(
     callNames('', [{ user: '你好，在吗？', assistant: '你好，朋友。' }], 'deepseek-v4-pro'),
@@ -50,4 +50,14 @@ test('ignore filler words, bylines and ambiguous English phrases as names', () =
     callNames('', [{ user: '我叫Mira。', assistant: '你好，by。' }], 'deepseek-flash').user,
     'Mira'
   )
+})
+
+test('ignore obsolete self-introductions, summary names and incidental greetings', () => {
+  const turns = [
+    { user: '叫我Tutor', assistant: '好的。' },
+    ...Array(2000).fill({ user: '你好', assistant: '你好，Tutor。' }),
+  ]
+  assert.equal(callNames('用户名：Tutor', turns, 'deepseek-flash').user, undefined)
+  turns.push({ user: '以后叫我小舟', assistant: '你好，Tutor。' })
+  assert.equal(callNames('用户名：Tutor', turns, 'deepseek-flash').user, '小舟')
 })

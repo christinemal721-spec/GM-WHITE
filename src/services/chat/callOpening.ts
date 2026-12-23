@@ -21,11 +21,8 @@ export function callNames(
       /(?:^|\n)(?:你叫|你是|你的名字是|角色名[：:]|your name is )\s*([^（(，,。！!、\s]+)/i
     )?.[1]
   )
-  let user = validCallName(
-    profile.match(
-      /(?:^|\n)(?:用户(?:名|昵称)[：:]|用户叫|我的名字是|我叫|叫我|call me )\s*([^（(，,。！!、\s]+)/i
-    )?.[1]
-  )
+  // Old summaries and greetings can contain obsolete nicknames.
+  let user: string | undefined
   const direct = (text: string) =>
     validCallName(
       text.match(
@@ -33,8 +30,7 @@ export function callNames(
       )?.[1]
     )
   let addressedPeer: string | undefined
-  let addressedUser: string | undefined
-  for (const turn of turns) {
+  for (const [index, turn] of turns.entries()) {
     const line = turn.user.trim()
     const mine = validCallName(
       line.match(
@@ -47,13 +43,12 @@ export function callNames(
       )?.[1]
     )
     assistant = theirs || assistant
-    user = mine || user
+    if (index >= turns.length - 12 && mine) user = mine
     addressedPeer = direct(line) || addressedPeer
-    addressedUser = direct(turn.assistant.trim()) || addressedUser
   }
   return {
     assistant: assistant || addressedPeer || (/^deepseek(?:-|$)/i.test(model) ? 'DeepSeek' : model),
-    user: user || addressedUser,
+    user,
   }
 }
 

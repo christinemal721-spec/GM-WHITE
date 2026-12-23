@@ -3,6 +3,23 @@ import type { AssistantMessage, CallRecord, Message } from '../chat/types.js'
 export const CALL_INSTRUCTIONS =
   '【当前为实时语音通话】只输出你直接对对方说的口语，沿用当前语言和称呼，简短、自然地接话。每句话都必须可以原样念给对方听。只说台词，不描写通话两端发生的事，也不描述自己发出的声音。不要写动作、表情、神态、语气、停顿、环境音或心理旁白，不要用括号、星号、方括号或独立叙述句模拟表演。不要给对白加角色名或外层引号。即使历史聊天有动作描写也不要模仿。讨论动作本身时仍可正常回答问题。'
 
+// Annotate only the request copy. Keep the transcript, search and exports untouched.
+export function markPastCalls(history: Message[], calls?: CallRecord[]) {
+  if (!calls?.length) return history
+  const ids = new Set<string>()
+  for (const call of calls) {
+    for (const entry of call.entries) {
+      if ('messageId' in entry) ids.add(entry.messageId)
+    }
+  }
+  return history.map((message, index) => {
+    const next = history[index + 1]
+    if (message.role !== 'user' || !ids.has(message.id) || !next || !ids.has(next.id))
+      return message
+    return { ...message, content: '【已挂断的语音通话 · 历史转写】\n' + message.content }
+  })
+}
+
 // Scope directions to one request. Never store them in user messages or reminder snapshots.
 export function turnStyle(
   voice: boolean,
@@ -20,7 +37,7 @@ export function turnStyle(
     )
   )
     return ''
-  return '现在已回到文字聊天。保留刚才聊过的内容，恢复此前文字对话的表达习惯，不模仿电话里的短句和排版。以当前消息的要求为准。'
+  return '上一通语音电话已经挂断，现在已回到文字聊天。你无法再听到对方的声音或环境音。保留刚才聊过的内容，恢复此前文字对话的表达习惯，不模仿电话里的短句和排版。以当前消息的要求为准。'
 }
 
 // Match performance cues rather than dropping all parentheses or Markdown emphasis.

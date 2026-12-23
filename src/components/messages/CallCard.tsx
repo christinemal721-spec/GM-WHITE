@@ -1,5 +1,4 @@
-import { validCallName } from '../../services/chat/callOpening.js'
-import { useState } from 'react'
+import { useRef, useLayoutEffect, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { deleteCall } from '../../services/chat/store.js'
 import { Button } from '../base/Button.js'
@@ -20,6 +19,17 @@ export function CallCard({
   call: CallRecord
   visible: Map<string, Message>
 }) {
+  const transcript = useRef<HTMLDivElement>(null)
+  const [long, setLong] = useState(false)
+  useLayoutEffect(() => {
+    const el = transcript.current
+    if (!el) return
+    const observer = new ResizeObserver(([entry]) => {
+      setLong(entry.contentRect.height > Math.min(320, window.innerHeight * 0.45))
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
   const [confirming, setConfirming] = useState(false)
   const t = useTranslate()
   const en = useSettings((s) => s.locale) === 'en-US'
@@ -93,18 +103,41 @@ export function CallCard({
           <span>{en ? 'View full conversation' : '查看完整对话'}</span>
           <span>{en ? 'Collapse' : '收起完整对话'}</span>
         </summary>
-        {rows.map(
-          (row, i) =>
-            row && (
-              <div key={i} className={styles.row} data-role={row.role}>
-                <strong>
-                  {row.role === 'user'
-                    ? validCallName(call.names?.user) || (en ? 'You' : '我')
-                    : call.names?.assistant || (en ? 'Other party' : '对方')}
-                </strong>
-                {row.text.trim().replace(/\n\s*\n/g, '\n') || (en ? 'No response' : '未收到回复')}
-              </div>
-            )
+        <div ref={transcript}>
+          {rows.map(
+            (row, i) =>
+              row && (
+                <div key={i} className={styles.row} data-role={row.role}>
+                  <strong>
+                    {row.role === 'user'
+                      ? en
+                        ? 'You'
+                        : '我'
+                      : call.names?.assistant || (en ? 'Other party' : '对方')}
+                  </strong>
+                  {row.text.trim().replace(/\n\s*\n/g, '\n') || (en ? 'No response' : '未收到回复')}
+                </div>
+              )
+          )}
+        </div>
+        {long && (
+          <button
+            type="button"
+            className={styles.collapse}
+            onClick={(event) => {
+              const details = event.currentTarget.closest('details')
+              if (!details) return
+              const scroll = details.closest<HTMLElement>('[data-ocean-scroll]')
+              const bottom = details.getBoundingClientRect().bottom
+              details.open = false
+              details.querySelector('summary')?.focus({ preventScroll: true })
+              if (scroll) {
+                scroll.scrollTop += details.getBoundingClientRect().bottom - bottom
+              }
+            }}
+          >
+            {en ? 'Collapse' : '收起完整对话'}
+          </button>
         )}
       </details>
     </div>

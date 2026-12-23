@@ -1,6 +1,6 @@
 /* WHITE PWA shell cache. API requests are never cached; only same-origin app assets. */
 const PREFIX = 'gmwhite-pwa-'
-const CACHE = PREFIX + 'v10'
+const CACHE = PREFIX + 'v11'
 const SHELL = [
   './',
   './index.html',
