@@ -90,6 +90,13 @@ export function Background() {
     document.body.toggleAttribute('data-gm-input', input !== 100)
     document.body.toggleAttribute('data-gm-photo', !!url && image > 0)
   }, [bubble, input, image, url])
+  return <ChatPhoto />
+}
+
+// Share the photo without repeating the app-level IndexedDB restore.
+export function ChatPhoto() {
+  const url = useLook(state => state.url)
+  const image = useLook(state => state.image)
   return url && image > 0 ? (
     <img alt="" className="gm-photo gm-chat-photo" src={url} style={{ opacity: image / 100 }} />
   ) : null
