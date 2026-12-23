@@ -1,3 +1,4 @@
+import { CALL_INSTRUCTIONS, spokenReply } from '../speech/spokenReply.js'
 import {callRows} from './callRecord.js'
 import type {CallEntry,CallRecord} from './types.js'
 import { manualModel } from '../settings.js'
@@ -1556,7 +1557,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
   const flush = () => {
     clearTimeout(flushTimer)
     flushTimer = undefined
-    updateReply(sessionId, reply)
+    updateReply(sessionId, request.voice ? spokenReply(reply) : reply)
   }
   streamFlushes.set(sessionId, flush)
 
@@ -1663,7 +1664,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           useSettings.getState().apiKey ?? '',
           {
             model: requestModel,
-            system: [SYSTEM_PROMPT, compactionText, built.system].filter(Boolean).join('\n\n'),
+            system: [SYSTEM_PROMPT, compactionText, built.system, request.voice ? CALL_INSTRUCTIONS : ''].filter(Boolean).join('\n\n'),
             messages,
             thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
             temperature,
@@ -1774,8 +1775,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
   } finally {
     titleRequests.delete(controller)
     streamFlushes.delete(sessionId)
-    clearTimeout(flushTimer)
-    updateReply(sessionId, reply)
+    flush()
     set((state) => ({
       streaming: Object.fromEntries(
         Object.entries(state.streaming).filter(([id]) => id !== sessionId)

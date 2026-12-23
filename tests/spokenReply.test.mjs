@@ -1,0 +1,43 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { spokenReply } from '../src/services/speech/spokenReply.ts'
+const message = (text, status = 'done') => ({ status, blocks: [{ type: 'text', text }] })
+const clean = (text, status) => spokenReply(message(text, status)).blocks[0].text
+test('remove performance cues in spoken turns, keep what WHITE says', () => {
+  for (const cue of [
+    '（轻轻笑了笑）',
+    '(叹了口气)',
+    '【停顿两秒】',
+    '[声音放轻]',
+    '*低声笑了笑*',
+    '**轻轻点头**',
+    '白笑了笑。',
+    '*sighs*',
+  ]) {
+    assert.equal(clean(cue + ' 我在。'), '我在。')
+  }
+  assert.equal(clean('嗯。（停顿）慢慢说。'), '嗯。慢慢说。')
+})
+test('ordinary explanations and emphasis survive', () => {
+  for (const text of [
+    '北京（UTC+8）',
+    '这是**重点**。',
+    '我笑了笑就走了。',
+    '你听到什么声音了？',
+    '我喜欢这个词（比如微笑）。',
+    '[声音](https://example.org)',
+  ]) {
+    assert.equal(clean(text), text)
+  }
+})
+test('partial and split cues do not leak into the chat or mutate raw stream', () => {
+  assert.equal(clean('嗯。（轻', 'streaming'), '嗯。')
+  const reply = message('我在。*轻')
+  reply.blocks.push({ type: 'thinking', thinking: 'hidden' }, { type: 'text', text: '笑*慢慢说。' })
+  const result = spokenReply(reply)
+  assert.deepEqual(
+    result.blocks.map((b) => b.text),
+    ['我在。', undefined, '慢慢说。']
+  )
+  assert.equal(reply.blocks[0].text, '我在。*轻')
+})
