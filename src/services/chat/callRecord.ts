@@ -25,6 +25,8 @@ export function groupCalls(calls: CallRecord[], messages: Message[], jump?: stri
   const visible = new Map(messages.map((m) => [m.id, m]))
   const hidden = new Set<string>()
   const cards = new Map<string | null, CallRecord[]>()
+  // After deletion a fork may shrink to a prefix of another visible version.
+  const active = new Map<string, CallRecord>()
   for (const call of calls) {
     const ids = call.entries.flatMap((e) => ('messageId' in e ? [e.messageId] : []))
     if (call.anchor !== null && !visible.has(call.anchor)) {
@@ -33,6 +35,11 @@ export function groupCalls(calls: CallRecord[], messages: Message[], jump?: stri
     if (ids.some((id) => !visible.has(id) || id === jump)) {
       continue
     }
+    const key = call.groupId ?? call.id
+    if ((active.get(key)?.entries.length ?? -1) < call.entries.length) active.set(key, call)
+  }
+  for (const call of active.values()) {
+    const ids = call.entries.flatMap((e) => ('messageId' in e ? [e.messageId] : []))
     for (const id of ids) {
       hidden.add(id)
     }
@@ -75,4 +82,38 @@ export function pruneCalls(calls: CallRecord[], removed: Set<string>, before: Me
     }
     return [{ ...call, anchor }]
   })
+}
+
+// Text edits fork the chat. Retain the original transcript on its branch.
+export function forkCall(
+  calls: CallRecord[] | undefined,
+  from: string,
+  replacements: string[],
+  id: string,
+  path: Message[]
+) {
+  if (!calls?.length) return calls
+  const visible = new Set(path.map((m) => m.id))
+  const original = calls.find(
+    (c) =>
+      c.entries.some((e) => 'messageId' in e && e.messageId === from) &&
+      c.entries.every((e) => !('messageId' in e) || visible.has(e.messageId))
+  )
+  if (!original) return calls
+  const index = original.entries.findIndex((e) => 'messageId' in e && e.messageId === from)
+  const entries = [
+    ...original.entries.slice(0, index),
+    ...replacements.map((messageId) => ({ messageId })),
+  ]
+  return [
+    ...calls,
+    {
+      ...original,
+      groupId: original.groupId ?? original.id,
+      id,
+      entries,
+      anchor: replacements.at(-1)!,
+      summary: undefined,
+    },
+  ]
 }

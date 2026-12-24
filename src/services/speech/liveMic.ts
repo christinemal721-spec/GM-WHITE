@@ -36,6 +36,9 @@ export function liveMic(
     discard = false
   let pending: Blob | undefined
   let wake: ((data?: Blob) => void) | undefined
+  let lastVoice = 0,
+    endpoint = 448,
+    paused = false
   let lastFrame = 0,
     frames = 0
   let longTurn: Float32Array[] = []
@@ -79,7 +82,7 @@ export function liveMic(
       negativeSpeechThreshold: 0.42,
       minSpeechMs: 256,
       preSpeechPadMs: 320,
-      redemptionMs: 576,
+      redemptionMs: 448,
       onFrameProcessed: ({ isSpeech }, frame) => {
         lastFrame = Date.now()
         frames++
@@ -90,6 +93,14 @@ export function liveMic(
         // End before ASR's 120 s cap even when no silence ever arrives.
         if (talking) {
           if (isSpeech > 0.42) {
+            const now = Math.round(performance.now())
+            if (now - lastVoice > 220) paused = true
+            lastVoice = now
+            const wait = paused ? 640 : longTurn.length < 32 ? 352 : 448
+            if (detector && endpoint !== wait) {
+              detector.setOptions({ redemptionMs: wait })
+              endpoint = wait
+            }
             activity()
           }
           longTurn.push(frame)
@@ -116,6 +127,8 @@ export function liveMic(
         if (stopped || discard || !track.enabled || !enabled) {
           return
         }
+        paused = false
+        lastVoice = Math.round(performance.now())
         talking = true
         activity()
         interrupt()
@@ -201,6 +214,9 @@ export function liveMic(
         pending = undefined
         wake?.()
       }
+    },
+    get lastVoice() {
+      return lastVoice
     },
     get available() {
       return enabled && !stopped

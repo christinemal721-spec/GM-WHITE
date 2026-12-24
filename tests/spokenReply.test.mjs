@@ -63,12 +63,17 @@ test('headset sounds and unfamiliar stage directions are not speech', () => {
   assert.equal(clean('那个词就是闷笑。'), '那个词就是闷笑。')
 })
 
-test('second call uses fresh speech rules, then only the first text turn restores text style', () => {
+test('second call uses fresh speech rules, then each of the first three text turns restores text style', () => {
   const history = [{ id: 'a', role: 'assistant' }]
   const calls = [{ entries: [{ messageId: 'a' }] }]
   assert.ok(turnStyle(true, 'new', history, calls).includes(CALL_INSTRUCTIONS))
   const text = turnStyle(false, 'PRIVATE CALL CONTEXT', history, calls)
   assert.match(text, /文字聊天/)
+  const turns = [...history]
+  for (let i = 1; i <= 3; i++) {
+    turns.push({ role: 'user', id: 'u' + i }, { role: 'assistant', id: 'r' + i })
+    assert.equal(!!turnStyle(false, undefined, turns, calls), i < 3)
+  }
   assert.ok(!text.includes('PRIVATE') && !text.includes(CALL_INSTRUCTIONS))
   assert.equal(turnStyle(false, undefined, [{ id: 'b', role: 'assistant' }], calls), '')
   assert.equal(

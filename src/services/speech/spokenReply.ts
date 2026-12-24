@@ -28,16 +28,16 @@ export function turnStyle(
   calls?: CallRecord[]
 ) {
   if (voice) return [context, CALL_INSTRUCTIONS].filter(Boolean).join('\n\n')
-  const last = history.at(-1)
-  if (
-    !last ||
-    last.role !== 'assistant' ||
-    !calls?.some((call) =>
-      call.entries.some((entry) => 'messageId' in entry && entry.messageId === last.id)
-    )
+  if (!calls?.length) return ''
+  const recent = new Set(
+    history
+      .slice(-6)
+      .filter((m) => m.role === 'assistant')
+      .map((m) => m.id)
   )
+  if (!calls.some((c) => c.entries.some((e) => 'messageId' in e && recent.has(e.messageId))))
     return ''
-  return '上一通语音电话已经挂断，现在已回到文字聊天。你无法再听到对方的声音或环境音。保留刚才聊过的内容，恢复此前文字对话的表达习惯，不模仿电话里的短句和排版。以当前消息的要求为准。'
+  return '上一通语音电话已经挂断，现在已回到文字聊天。你无法再听到对方的声音或环境音。保留刚才聊过的内容，恢复此前文字对话的表达习惯，通话时只说台词的限制已解除。沿用通话前文字交流的叙述方式、篇幅和语气，原本有动作描写时可以自然使用。以当前消息的要求为准。'
 }
 
 // Match performance cues rather than dropping all parentheses or Markdown emphasis.

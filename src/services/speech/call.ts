@@ -178,7 +178,7 @@ export function startCall(
   const activity = () => {
     lastActivity = Date.now()
   }
-  async function speak(key: string, text: string, signal: AbortSignal) {
+  async function speak(key: string, text: string, signal: AbortSignal, onStart?: () => void) {
     speakingText = text
     phase('preparingSpeech')
     let logged = false
@@ -188,6 +188,7 @@ export function startCall(
         entries.push({ cue: text })
       }
       if (!signal.aborted) {
+        onStart?.()
         if (!started) {
           setup?.stopRing()
         }
@@ -214,7 +215,6 @@ export function startCall(
     update(p)
   }
   let detector: ReturnType<typeof liveMic> | undefined
-  let socketDisabled = false
   let speakingText = ''
   let interruptedAudio = ''
 
@@ -230,13 +230,12 @@ export function startCall(
       current.abort()
     }
   }
-  function incremental(signal: AbortSignal) {
+  function incremental(signal: AbortSignal, mark: (stage: string) => void) {
     const settings = useSettings.getState()
     const key = settings.apiKey ?? ''
     if (
       !setup ||
       !output ||
-      socketDisabled ||
       settings.apiSource !== 'deepseek' ||
       resolveApiBase(settings) !== 'https://api.deepseek.com' ||
       !key ||
@@ -244,23 +243,20 @@ export function startCall(
     ) {
       return
     }
-    let pipe: ReturnType<typeof streamTts> | undefined
+    let pipe: ReturnType<typeof streamTts>
+    try {
+      pipe = streamTts(key, settings.ttsVoice, signal, mark)
+    } catch {
+      return
+    }
     let playback: Promise<boolean> | undefined
     let played = false
     function write(text: string, done: boolean) {
-      if (signal.aborted || socketDisabled || !text) {
-        return
-      }
-      if (!pipe) {
-        if (!done && !/[。？！!?，,；;\n]|\.\s/.test(text)) {
-          return
-        }
-        try {
-          pipe = streamTts(key, settings.ttsVoice, signal)
-        } catch {
-          socketDisabled = true
-          return
-        }
+      if (signal.aborted || pipe.closed || !text) return
+      mark('firstText')
+      pipe.write(text, done)
+      if (!pipe.submitted) return
+      if (!playback) {
         phase('preparingSpeech')
         playback = serverSpeech(
           'call-stream',
@@ -268,6 +264,7 @@ export function startCall(
           signal,
           () => {
             if (!signal.aborted) {
+              mark('playback')
               played = true
               phase('speaking')
             }
@@ -279,14 +276,13 @@ export function startCall(
           () => {
             pipe?.abort()
             if (!signal.aborted) {
-              socketDisabled = true
+              mark('streamFailed')
             }
             return false
           }
         )
       }
       speakingText = text
-      pipe.write(text, done)
     }
     return {
       write,
@@ -345,6 +341,10 @@ export function startCall(
           activity()
           continue
         }
+        const times: Record<string, number> = {}
+        const mark = (stage: string) => {
+          times[stage] ??= Math.round(performance.now())
+        }
         const capture = new AbortController()
         const cancel = () => capture.abort()
         signal.addEventListener('abort', cancel, { once: true })
@@ -367,6 +367,8 @@ export function startCall(
           if (detector?.available) {
             const audio = await detector.take(capture.signal)
             if (audio && !signal.aborted && !muted) {
+              mark('speechEnd')
+              times.lastVoice = detector.lastVoice
               phase('recognizing')
               text = (await transcribe(useSettings.getState().apiKey ?? '', audio, signal)).trim()
             }
@@ -405,6 +407,7 @@ export function startCall(
         }
         prompted = false
         activity()
+        mark('request')
         phase('answering')
         if (
           !sendMessage(
@@ -431,7 +434,7 @@ export function startCall(
             entries.push({ messageId: m.id })
           }
         }
-        const live = incremental(signal)
+        const live = incremental(signal, mark)
         const stream = useChatStore.getState().streaming[id]
         if (stream) {
           const abort = () => stream.abort()
@@ -468,6 +471,7 @@ export function startCall(
           live?.stop()
           throw new Error('Reply failed')
         }
+        mark('firstText')
         const answer = reply.blocks
           .map((block) => (block.type === 'text' && !block.isTemplate ? block.text : ''))
           .join('')
@@ -478,7 +482,16 @@ export function startCall(
         }
         retryAudio = { key: reply.id, text: answer }
         if (!(await live?.finish(answer)) && !signal.aborted) {
-          await speak(reply.id, answer, signal)
+          mark('fallback')
+          await speak(reply.id, answer, signal, () => mark('playback'))
+        }
+        if (!signal.aborted) {
+          const base = times.lastVoice || times.speechEnd || times.request
+          console.debug(
+            '[GM call] elapsed ms',
+            Object.fromEntries(Object.entries(times).map(([k, v]) => [k, v - base])),
+            { streaming: !!times.firstPCM && !times.fallback }
+          )
         }
         retryAudio = undefined
         activity()

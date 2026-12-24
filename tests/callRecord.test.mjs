@@ -1,6 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { callRows, groupCalls, callUserIds, pruneCalls } from '../src/services/chat/callRecord.ts'
+import {
+  forkCall,
+  callRows,
+  groupCalls,
+  callUserIds,
+  pruneCalls,
+} from '../src/services/chat/callRecord.ts'
 const messages = [
   { id: 'before' },
   { id: 'u', role: 'user', content: 'hello' },
@@ -68,4 +74,20 @@ test('partial round deletion keeps remaining transcript without stale summary', 
   assert.equal(left.summary, undefined)
   assert.equal(left.anchor, 'a')
   assert.deepEqual(left.entries, call.entries)
+})
+
+test('editing or regenerating preserves only the active call version and its original branch', () => {
+  const edited = forkCall([call], 'u', ['new', 'reply'], 'edit', messages)
+  const path = [
+    { id: 'new', role: 'user' },
+    { id: 'reply', role: 'assistant' },
+  ]
+  const retried = forkCall(edited, 'reply', ['retry'], 'regenerate', path)
+  assert.deepEqual([...groupCalls(retried, messages).hidden], ['u', 'a'])
+  assert.deepEqual([...groupCalls(retried, path).hidden], ['new', 'reply'])
+  const result = groupCalls(retried, [path[0], { id: 'retry' }])
+  assert.equal(result.cards.get('retry')[0].groupId, 'c')
+  assert.equal(result.cards.get('retry')[0].summary, undefined)
+  assert.deepEqual([...result.hidden], ['new', 'retry'])
+  assert.equal(forkCall(retried, 'after', ['x', 'y'], 'normal', messages), retried)
 })

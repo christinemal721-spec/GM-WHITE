@@ -301,7 +301,7 @@ export function CallButton({
         }
       },
       (session, seconds, entries) =>
-        saveCall(session, seconds, entries, context.background, context.names),
+        saveCall(session, seconds, entries, context.names),
       device,
       { mic, identity: context.identity, opening: context.opening, stopRing }
     )

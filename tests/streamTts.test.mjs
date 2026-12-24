@@ -69,3 +69,29 @@ test('only long verbatim playback is considered an echo', () => {
     false
   )
 })
+
+test('prewarmed socket waits for a stable prefix then sends a long sentence exactly once', async (t) => {
+  const { ws, pipe, ctl, reader } = socket(t)
+  ws.open()
+  pipe.write('（耳机里传来一阵极其慵懒而又非常遥远的闷笑', false)
+  assert.equal(pipe.submitted, false)
+  const text = '今天我去看了你昨天发给我的那本书里面提到的一处景点'
+  pipe.write(text, false)
+  assert.equal(ws.sent[0].text, text.slice(0, 16))
+  pipe.write(text, true)
+  assert.equal(ws.sent.map((e) => e.text).join(''), text)
+  ctl.abort()
+  assert.equal((await reader.read()).done, true)
+})
+
+test('a failed prewarm does not disable streaming on the following turn', async (t) => {
+  const first = socket(t)
+  first.ws.onerror()
+  await assert.rejects(first.reader.read())
+  assert.equal(first.pipe.closed, true)
+  const second = socket(t)
+  second.ws.open()
+  second.pipe.write('下一句。', true)
+  assert.equal(second.ws.sent[0].text, '下一句。')
+  second.ctl.abort()
+})

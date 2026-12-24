@@ -1,6 +1,11 @@
 // Use one official TTS session per answer. Wait for a complete phrase so that
 // partial stage directions and unstable text cannot reach the synthesizer.
-export function streamTts(key: string, voice: string, signal: AbortSignal) {
+export function streamTts(
+  key: string,
+  voice: string,
+  signal: AbortSignal,
+  mark?: (stage: string) => void
+) {
   const ws = new WebSocket(
     'wss://api.deepseek.com/v1/tools/tts?format=pcm&filter_markdown=true&voice_id=' +
       encodeURIComponent(voice),
@@ -60,14 +65,22 @@ export function streamTts(key: string, voice: string, signal: AbortSignal) {
       end(new Error('Speech send failed'))
     }
   }
-  ws.onopen = flush
+  ws.onopen = () => {
+    mark?.('socketOpen')
+    flush()
+  }
   ws.onerror = ws.onclose = () => end(new Error('Speech connection closed'))
+  let received = false
   ws.onmessage = (e) => {
     if (stopped) {
       return
     }
     arm()
     if (e.data instanceof ArrayBuffer) {
+      if (!received && e.data.byteLength) {
+        received = true
+        mark?.('firstPCM')
+      }
       ctrl.enqueue(new Uint8Array(e.data))
       return
     }
@@ -84,11 +97,17 @@ export function streamTts(key: string, voice: string, signal: AbortSignal) {
       end(new Error('Unexpected speech response'))
     }
   }
-  arm()
+  timer = setTimeout(() => end(new Error('Unused voice stream')), 45000)
   signal.addEventListener('abort', abort, { once: true })
   return {
     audio,
     abort,
+    get submitted() {
+      return !!sent
+    },
+    get closed() {
+      return stopped
+    },
     write(text: string, done: boolean) {
       if (stopped || final) {
         return
@@ -101,12 +120,20 @@ export function streamTts(key: string, voice: string, signal: AbortSignal) {
       let chunk = tail
       if (!done) {
         const boundary = tail.match(/^[\s\S]*[。！？!?；;\n，,]|^[\s\S]*\.(?=\s)/u)?.[0]
-        if (!boundary) {
-          return
-        }
-        chunk = boundary
+        if (boundary) chunk = boundary
+        else if (!sent && !/[（(\[*]/.test(tail)) {
+          const prefix = tail.match(
+            /^[\p{Script=Han}]{16}(?=[\p{Script=Han}]{4})|^.{18,36}\s(?=\S{2})/u
+          )
+          if (!prefix) return
+          chunk = prefix[0]
+        } else return
       }
       if (chunk) {
+        if (!sent) {
+          mark?.('firstPhrase')
+          arm()
+        }
         pending.push(chunk)
         sent += chunk
       }

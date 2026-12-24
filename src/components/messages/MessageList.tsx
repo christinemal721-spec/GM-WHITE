@@ -1,5 +1,6 @@
+import {RoundRail} from './RoundRail.js'
 import {groupCalls} from '../../services/chat/callRecord.js'
-import {CallCard} from './CallCard.js'
+import {CallCard, CallEnd, CallCue} from './CallCard.js'
 import clsx from 'clsx'
 import {
   memo,
@@ -188,7 +189,8 @@ export const MessageList = ({
   const selectedList = useRoundSelection((state) => state.ids)
   const selectedIds = useMemo(() => new Set(selectedList), [selectedList])
   // 多选时点某一轮：连选模式要知道轮次的先后顺序
-  const roundOrderKey = getVisibleMessages(session)
+  const messages = useMemo(()=>getVisibleMessages(session),[session])
+  const roundOrderKey = messages
     .filter((message) => message.role === 'user')
     .map((message) => message.id)
     .join(',')
@@ -229,7 +231,6 @@ export const MessageList = ({
   const [showJump, setShowJump] = useState(false)
   const showJumpRef = useRef(false)
 
-  const messages = getVisibleMessages(session)
   const pageSize = isMobile ? PAGE_SIZE_MOBILE : PAGE_SIZE
   const [resume] = useState(() => {
     const spot = readingSpots.get(session.id)
@@ -259,8 +260,24 @@ export const MessageList = ({
   // 从历史搜索跳进来：把目标消息之前留几条也一起渲染出来
   const jumpTarget = useChatStore((state) => state.jumpTarget)
   const target = jumpTarget?.sessionId === session.id ? jumpTarget : null
-  const [jumped,setJumped]=useState<string>()
-  useLayoutEffect(()=>{if(target)setJumped(target.messageId)},[target])
+  const pendingCall = useRef<string>()
+  const [expanded, setExpanded] = useState<Set<string>>(()=>new Set())
+  useLayoutEffect(()=>{
+    const id = pendingCall.current
+    if (!id) return
+    pendingCall.current = undefined
+    const header = document.getElementById('call-'+id)
+    const el = getScrollEl()
+    if (header && el) {
+      const delta = header.getBoundingClientRect().top - el.getBoundingClientRect().top
+      if (delta < 0 || delta > el.clientHeight-100) el.scrollTop += delta-16
+    }
+  },[expanded])
+  useLayoutEffect(()=>{
+    if (!target) return
+    const call=session.calls?.find(c=>c.entries.some(e=>'messageId' in e && e.messageId===target.messageId))
+    if (call) setExpanded(prev=>new Set(prev).add(call.groupId ?? call.id))
+  },[target,session.calls])
   const targetIndex = target ? messages.findIndex((message) => message.id === target.messageId) : -1
   // 跳得很远时只画目标附近：前面 JUMP_CONTEXT 条，后面一页；往下滑再接着加载更新的，回到底部时回到最新
   const farJump = targetIndex >= 0 && messages.length - targetIndex > JUMP_WINDOW_FROM
@@ -892,10 +909,47 @@ export const MessageList = ({
   const lastIndex = messages.length - 1
   const seen = seenRef.current?.sessionId === session.id ? seenRef.current.ids : null
   const uploadRetryId = getUploadRetryId(messages, streaming)
-  const grouped= !selecting && session.calls?.length ? groupCalls(session.calls,messages,target?.messageId??jumped) : null
-  const cardsAt=(anchor:string|null)=>grouped?.cards.get(anchor)?.map(call=>
-    <CallCard sessionId={session.id} key={call.id} call={call} visible={grouped.visible}/>
-  )
+  const grouped = !selecting && session.calls?.length ? groupCalls(session.calls,messages) : null
+  const before = new Map<string,React.ReactNode[]>()
+  const after = new Map<string|null,React.ReactNode[]>()
+  if (grouped) {
+    const rendered = new Set(shown.map(m=>m.id))
+    for (const records of grouped.cards.values()) for (const call of records) {
+      const ids=call.entries.flatMap(e=>'messageId' in e?[e.messageId]:[])
+      const first=ids.find(id=>rendered.has(id))
+      if (ids.length && !first) continue
+      const key=call.groupId ?? call.id
+      const open=expanded.has(key) || (!!target && ids.includes(target.messageId))
+      const toggle=()=>{
+        followRef.current=false
+        pendingCall.current=call.id
+        if (!open && ids.length) setVisibleCount(n=>Math.max(n,end-messages.findIndex(m=>m.id===ids[0])))
+        setExpanded(prev=>{
+          const next=new Set(prev)
+          if (open) next.delete(key)
+          else next.add(key)
+          return next
+        })
+      }
+      const header=<CallCard key={call.id} sessionId={session.id} call={call} visible={grouped.visible} open={open} toggle={toggle}/>
+      const head=first ? [] : after.get(call.anchor) ?? []
+      head.push(header)
+      if (first) before.set(first,head)
+      else after.set(call.anchor,head)
+      if (!open) continue
+      let position=head
+      call.entries.forEach((entry,i)=>{
+        if ('cue' in entry) {
+          if (i || !ids.length || first===ids[0]) position.push(<CallCue key={call.id+'cue'+i} text={entry.cue}/>)
+        } else {
+          grouped.hidden.delete(entry.messageId)
+          position=after.get(entry.messageId) ?? []
+          after.set(entry.messageId,position)
+        }
+      })
+      if(ids.length) position.push(<CallEnd key={call.id+'end'} toggle={toggle}/>)
+    }
+  }
 
   return (
     <ScrollToBottomContext.Provider value={requestFollow}>
@@ -907,10 +961,11 @@ export const MessageList = ({
                 {t('loadEarlier')}
               </button>
             ) : null}
-            {start===0 && cardsAt(null)}
+            {start===0 && after.get(null)}
             {shown.map((message, offset) => {
               const index = start + offset
               return [
+                before.get(message.id),
                 !grouped?.hidden.has(message.id) && <MessageItem
                   key={message.id}
                   messageId={message.id}
@@ -950,7 +1005,7 @@ export const MessageList = ({
                     )}
                   </MessageErrorBoundary>
                 </MessageItem>,
-                cardsAt(message.id),
+                after.get(message.id),
                 message.id === dividerAfter && compaction ? (
                   <div key="compaction-divider" className={styles.compactDivider} role="note">
                     <span>
@@ -973,6 +1028,7 @@ export const MessageList = ({
         </div>
         <EditAnchorContext.Provider value={anchorEdit}>{footer}</EditAnchorContext.Provider>
         <div ref={jumpAnchorRef} className={styles.jumpAnchor}>
+          {!selecting && <RoundRail key={session.id} messages={messages} sessionId={session.id} getScrollEl={getScrollEl}/>}
           <button
             type="button"
             className={clsx(styles.jumpButton, showJump && styles.jumpVisible)}

@@ -122,6 +122,7 @@ export type SummaryBlock = {
 
 export type CallEntry = { cue: string } | { messageId: string }
 export type CallRecord = {
+  groupId?: string
   names?: { assistant: string; user?: string }
   endedAt?: number
   id: string

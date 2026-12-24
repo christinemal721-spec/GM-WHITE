@@ -45,7 +45,6 @@ type Settings = {
   ttsVoice: TtsVoice
   fontSize: FontSize
   soundEffects: boolean
-  boldTitles: boolean
   autoCollapseThinking: boolean
   autoCompact: boolean
   autoBackup: boolean
@@ -66,7 +65,6 @@ const KEYS = {
   ttsVoice: 'gmwhite:tts-voice',
   fontSize: 'gmwhite:font-size',
   soundEffects: 'gmwhite:sound-effects',
-  boldTitles: 'gmwhite:bold-titles',
   autoCollapseThinking: 'gmwhite:auto-collapse-thinking',
   autoCompact: 'gmwhite:auto-compact',
   autoBackup: 'gmwhite:auto-backup',
@@ -220,7 +218,6 @@ export const useSettings = create<Settings>(() => {
     // 未设置过时默认开启
     soundEffects: read(KEYS.soundEffects) !== 'false',
     // 未设置过时默认关闭
-    boldTitles: read(KEYS.boldTitles) !== 'false',
     autoCollapseThinking: read(KEYS.autoCollapseThinking) === 'true',
     autoCompact: read(KEYS.autoCompact) === 'true',
     autoBackup: read(KEYS.autoBackup) === 'true',
@@ -366,9 +363,4 @@ export const setSearch = (search: boolean) => {
 export const setSiderCollapsed = (siderCollapsed: boolean) => {
   write(KEYS.siderCollapsed, String(siderCollapsed))
   useSettings.setState({ siderCollapsed })
-}
-
-export const setBoldTitles = (boldTitles: boolean) => {
-  write(KEYS.boldTitles, String(boldTitles))
-  useSettings.setState({ boldTitles })
 }

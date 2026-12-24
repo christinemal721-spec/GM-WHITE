@@ -13,7 +13,6 @@ import { CacheBadge, lastCacheRate } from './CacheBadge.js'
 import { ContextPanel } from './ContextPanel.js'
 import { MobileHeader } from './MobileHeader.js'
 import { CallButton } from './CallButton.js'
-import { useSettings } from '../../services/settings.js'
 import styles from './SessionView.module.css'
 
 /** 会话页：标题栏（移动端为顶栏）+ 消息列表，输入框吸底 */
@@ -36,12 +35,11 @@ export const SessionView = ({
   }, [selecting])
   const isMobile = useIsMobile()
   const [voiceBusy, setVoiceBusy] = useState(false)
-  const bold = useSettings(state => state.boldTitles)
   const title = session.title || t('untitledChat')
   const [contextOpen, setContextOpen] = useState(false)
   const inputRef = useNoPageBounce<HTMLDivElement>(isMobile)
   return (
-    <div className={styles.view} data-conversation="" data-light-titles={!bold || undefined}>
+    <div className={styles.view} data-conversation="">
       {isMobile ? (
         <MobileHeader
           title={title}

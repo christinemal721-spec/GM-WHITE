@@ -508,6 +508,6 @@
   padding: 0;
 }
 
-[data-light-titles] .ds-assistant-message-main-content :is(h1,h2,h3,h4,h5,h6) {
+.ds-assistant-message-main-content :is(h1,h2,h3,h4,h5,h6) {
   font-weight: 400;
 }
