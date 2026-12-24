@@ -62,6 +62,11 @@
     padding-top: calc(var(--call-title-gap) + env(safe-area-inset-top, 0px));
     padding-bottom: 12px;
   }
+  /* The navigation control stays at its original safe-area position. */
+  .top > button:first-child {
+    position: relative;
+    top: calc(16px - var(--call-title-gap));
+  }
 }
 .top svg {
   width: 22px;
