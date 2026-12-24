@@ -356,3 +356,56 @@ body [data-chat-header] button.mobile {
 .resume .peer {
   max-width: 32vw;
 }
+
+/* A dedicated volume control, separate from the physical output-device selector. */
+.volume {
+  display: block;
+  max-width: 248px;
+  margin: 0 auto 22px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+}
+.volumeTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.volume input {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  margin: 3px 0 0;
+  accent-color: var(--white-accent);
+  cursor: pointer;
+  touch-action: pan-x;
+}
+.bottom:has(.volume) .status {
+  margin-bottom: clamp(12px, 3vh, 32px);
+}
+@media (max-height: 480px) {
+  .volume {
+    margin-bottom: 8px;
+  }
+  .bottom:has(.volume) .status {
+    margin-bottom: 4px;
+  }
+}
+
+/* Fixed mobile frames bypass the body's top safe-area padding. Keep the
+   minimized header and the message-list offset in sync, only during a call. */
+@media (max-width: 767px) {
+  :global(body [data-conversation]):has(.mini) {
+    --call-mini-safe: max(10px, env(safe-area-inset-top, 0px));
+    --ocean-top: calc(64px + var(--call-mini-safe));
+  }
+  :global(body [data-conversation] > [data-chat-header]):has(.mini) {
+    padding-top: calc(10px + var(--call-mini-safe));
+  }
+}
+/* Portrait installed WebKit already reserves the system inset on its frame. */
+@media (max-width: 767px) and (orientation: portrait) {
+  :global(html[data-home-screen] body [data-conversation]):has(.mini) {
+    --call-mini-safe: 10px;
+  }
+}

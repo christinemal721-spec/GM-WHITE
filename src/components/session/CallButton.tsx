@@ -2,7 +2,7 @@ import { requestMicrophone } from '../../services/speech/recorder.js'
 import { TTS_SAMPLE_RATE } from '../../services/api/speech.js'
 import { prepareCall, saveCall } from '../../services/chat/store.js'
 import { CallOutput } from '../../services/speech/callOutput.js'
-import { resolveApiProtocol, useSettings } from '../../services/settings.js'
+import { resolveApiProtocol, setCallVolume, useSettings } from '../../services/settings.js'
 import { createPortal } from 'react-dom'
 import { useEffect } from 'react'
 import { ChatPhoto } from '../settings/Appearance.js'
@@ -142,6 +142,7 @@ export function CallButton({
   const notice = useRef<HTMLDialogElement>(null)
   const output = useRef<CallOutput>()
   const [route, setRoute] = useState({ active: false, label: '' })
+  const volume = useSettings((s) => s.callVolume)
   const [routeError, setRouteError] = useState(false)
   const [checkFailed, setCheckFailed] = useState(false)
   const leaving = useRef<Animation>()
@@ -234,7 +235,7 @@ export function CallButton({
     setSince(0)
     setRoute({ active: false, label: '' })
     setRouteError(false)
-    const device = new CallOutput()
+    const device = new CallOutput(useSettings.getState().callVolume)
     output.current = device
     setRequesting(true)
     let mic: MediaStream
@@ -444,7 +445,7 @@ export function CallButton({
           onTouchStart={(e) => {
             const touch = e.touches[0]
             swipe.current =
-              e.touches.length === 1 && !(e.target as Element).closest('button')
+              e.touches.length === 1 && !(e.target as Element).closest('button, input, label')
                 ? { x: touch.clientX, y: touch.clientY }
                 : undefined
           }}
@@ -495,6 +496,27 @@ export function CallButton({
                   {routeError && <small>{t('speakerHint')}</small>}
                   {!routeError && route.label && <small>{route.label}</small>}
                 </div>
+                {!failed && (
+                  <label className={styles.volume}>
+                    <span className={styles.volumeTitle}>
+                      <span>{t('callVolume')}</span>
+                      <output>{volume}%</output>
+                    </span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={1}
+                      aria-label={t('callVolume')}
+                      value={volume}
+                      onChange={(e) => {
+                        const next = e.currentTarget.valueAsNumber
+                        output.current?.setVolume(next)
+                        setCallVolume(next)
+                      }}
+                    />
+                  </label>
+                )}
                 <div className={styles.actions}>
                   {failed ? (
                     <button

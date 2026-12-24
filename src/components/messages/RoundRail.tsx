@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { openSessionAt } from '../../services/chat/store.js'
 import type { Message } from '../../services/chat/types.js'
 import { useSettings } from '../../services/settings.js'
-import { roundIndex, previewText } from './roundIndex.js'
+import { roundIndex, previewText, previewTime } from './roundIndex.js'
 import styles from './RoundRail.module.css'
 
 export function RoundRail({
@@ -112,6 +112,7 @@ export function RoundRail({
   }
   const round = rounds[selected]
   const text = preview === null ? null : previewText(round, en)
+  const time = text ? previewTime(round, en) : undefined
   return (
     <div
       ref={rail}
@@ -125,7 +126,9 @@ export function RoundRail({
       aria-valuemin={1}
       aria-valuemax={last + 1}
       aria-valuenow={selected + 1}
-      aria-valuetext={text ? selected + 1 + ' / ' + (last + 1) + ' ' + text.user : undefined}
+      aria-valuetext={
+        text ? [selected + 1 + ' / ' + (last + 1), time, text.user].filter(Boolean).join(' ') : undefined
+      }
       data-active={preview !== null ? '' : undefined}
       onPointerDown={(e) => {
         if (!e.isPrimary || e.button !== 0) return
@@ -190,8 +193,15 @@ export function RoundRail({
           <div className={styles.preview} aria-hidden="true">
             {text && (
               <>
-                <div className={styles.number}>
-                  {selected + 1} / {last + 1}
+                <div className={styles.meta}>
+                  {time && (
+                    <time className={styles.time} dateTime={new Date(round.user.createdAt).toISOString()}>
+                      {time}
+                    </time>
+                  )}
+                  <div className={styles.number}>
+                    {selected + 1} / {last + 1}
+                  </div>
                 </div>
                 <strong>{text.user}</strong>
                 <span>{text.ai}</span>

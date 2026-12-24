@@ -93,11 +93,28 @@
   opacity: 1;
   transform: translate(0, -50%);
 }
+.meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.time,
 .number {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  white-space: nowrap;
   opacity: 0.68;
+}
+.time {
+  margin-right: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.number {
+  flex: none;
+  text-align: right;
 }
 .preview strong,
 .preview span {

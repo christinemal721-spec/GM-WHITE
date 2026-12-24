@@ -95,7 +95,7 @@ export const toggleReadAloud = (
     callOutput?.playback(TTS_SAMPLE_RATE) ?? new AudioContext({ sampleRate: TTS_SAMPLE_RATE })
   // Disconnect this turn immediately on stop, without losing the unlocked context.
   const channel = context.createGain()
-  channel.connect(context.destination)
+  channel.connect(callOutput?.destination(context) ?? context.destination)
   current = {
     controller,
     release() {

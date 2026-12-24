@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { roundIndex, previewText } from '../src/components/messages/roundIndex.ts'
+import { roundIndex, previewText, previewTime } from '../src/components/messages/roundIndex.ts'
 
 test('a round includes the visible question and reply but never reasoning or templates', () => {
   const { rounds, index } = roundIndex([
@@ -24,4 +24,21 @@ test('all 5000 rounds are indexed even outside the rendered page', () => {
   )
   assert.equal(index.get('4999'), 4999)
   assert.deepEqual(previewText(rounds[0], true), { user: 'Attachment', ai: 'No text reply' })
+})
+
+test('preview shows the original question date and time in the device time zone', () => {
+  const createdAt = new Date(2026, 11, 24, 23, 16).getTime()
+  const { rounds } = roundIndex([
+    { id: 'u', role: 'user', content: '你好', createdAt },
+    { id: 'a', role: 'assistant', createdAt: createdAt + 120000, blocks: [] },
+  ])
+  assert.equal(previewTime(rounds[0], false), '2026/12/24 23:16')
+  assert.equal(previewTime(rounds[0], true), '12/24/2026, 23:16')
+})
+
+test('preview omits missing and invalid original dates instead of inventing a timestamp', () => {
+  for (const createdAt of [undefined, NaN, Infinity, 9e15]) {
+    const { rounds } = roundIndex([{ id: 'u', role: 'user', content: '', createdAt }])
+    assert.equal(previewTime(rounds[0], false), undefined)
+  }
 })

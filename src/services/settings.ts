@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { TtsVoice } from './api/speech.js'
+import { DEFAULT_CALL_VOLUME, normalizeCallVolume } from './speech/callVolume.js'
 import { normalizeLocation, type UserLocation } from './location.js'
 
 export type Locale = 'zh-CN' | 'en-US'
@@ -45,6 +46,7 @@ type Settings = {
   ttsVoice: TtsVoice
   fontSize: FontSize
   soundEffects: boolean
+  callVolume: number
   autoCollapseThinking: boolean
   autoCompact: boolean
   autoBackup: boolean
@@ -65,6 +67,7 @@ const KEYS = {
   ttsVoice: 'gmwhite:tts-voice',
   fontSize: 'gmwhite:font-size',
   soundEffects: 'gmwhite:sound-effects',
+  callVolume: 'gmwhite:call-volume',
   autoCollapseThinking: 'gmwhite:auto-collapse-thinking',
   autoCompact: 'gmwhite:auto-compact',
   autoBackup: 'gmwhite:auto-backup',
@@ -217,6 +220,7 @@ export const useSettings = create<Settings>(() => {
     fontSize: initialFontSize(),
     // 未设置过时默认开启
     soundEffects: read(KEYS.soundEffects) !== 'false',
+    callVolume: normalizeCallVolume(Number(read(KEYS.callVolume) ?? DEFAULT_CALL_VOLUME)),
     // 未设置过时默认关闭
     autoCollapseThinking: read(KEYS.autoCollapseThinking) === 'true',
     autoCompact: read(KEYS.autoCompact) === 'true',
@@ -303,6 +307,12 @@ export const setFontSize = (fontSize: FontSize) => {
 export const setSoundEffects = (soundEffects: boolean) => {
   write(KEYS.soundEffects, String(soundEffects))
   useSettings.setState({ soundEffects })
+}
+
+export const setCallVolume = (volume: number) => {
+  const callVolume = normalizeCallVolume(volume)
+  write(KEYS.callVolume, String(callVolume))
+  useSettings.setState({ callVolume })
 }
 
 export const setAutoCompact = (autoCompact: boolean) => {

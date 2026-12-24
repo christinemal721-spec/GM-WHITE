@@ -3,7 +3,7 @@ import { useTranslate } from '../../i18n/index.js'
 import { deleteCall } from '../../services/chat/store.js'
 import { Button } from '../base/Button.js'
 import { Modal } from '../base/Modal.js'
-import { IconTrashOutline16 } from '../base/icons.js'
+import { IconChevronDownOutline14, IconTrashOutline16 } from '../base/icons.js'
 import { showToast } from '../base/toastState.js'
 import type { CallRecord, Message } from '../../services/chat/types.js'
 import { useSettings } from '../../services/settings.js'
@@ -40,10 +40,15 @@ export function CallCard({
       data-call-last={open ? undefined : (call.anchor ?? undefined)}
     >
       <div className={styles.heading}>
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
-          <path d="M2 12Q12 2 22 12Q23 13 22 15L18 17Q16 17 16 15L15.7 12.8Q12 11.4 8.3 12.8L8 15Q8 17 6 17L2 15Z" />
-        </svg>
-        {en ? 'Call ended' : '通话已结束'} · {duration}
+        <span className={styles.callIcon} aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4.5 13a13 13 0 0 1 15 0l.5 2.5a1.4 1.4 0 0 1-1.4 1.7h-2.4a1.5 1.5 0 0 1-1.5-1.3l-.2-1.7a8.5 8.5 0 0 0-5 0l-.2 1.7a1.5 1.5 0 0 1-1.5 1.3H5.4A1.4 1.4 0 0 1 4 15.5Z" />
+          </svg>
+        </span>
+        <span className={styles.summary}>
+          <span className={styles.title}>{en ? 'Call ended' : '通话已结束'}</span>
+          <span className={styles.duration}>{duration}</span>
+        </span>
         <button
           type="button"
           className={styles.remove}
@@ -87,8 +92,11 @@ export function CallCard({
         )}
       </div>
       <button type="button" aria-expanded={open} className={styles.toggle} onClick={toggle}>
-        {count ? (en ? count + ' rounds' : count + ' 轮对话') : en ? 'Greeting' : '仅问候'}
-        <span>{open ? (en ? 'Collapse' : '收起') : en ? 'Expand' : '展开'}</span>
+        <span>{count ? (en ? count + ' rounds' : count + ' 轮对话') : en ? 'Greeting' : '仅问候'}</span>
+        <span className={styles.toggleAction}>
+          {open ? (en ? 'Collapse' : '收起') : en ? 'Expand' : '展开'}
+          <span className={styles.chevron}><IconChevronDownOutline14 /></span>
+        </span>
       </button>
     </div>
   )
@@ -98,7 +106,8 @@ export function CallEnd({ toggle }: { toggle: () => void }) {
   const en = useSettings((s) => s.locale) === 'en-US'
   return (
     <button type="button" className={styles.end} onClick={toggle}>
-      {en ? 'Collapse call' : '收起通话'} ⌃
+      <span className={styles.chevron}><IconChevronDownOutline14 /></span>
+      {en ? 'Collapse call' : '收起通话'}
     </button>
   )
 }

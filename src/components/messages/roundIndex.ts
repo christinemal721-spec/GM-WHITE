@@ -35,3 +35,21 @@ export function previewText({ user, reply }: Round, en: boolean) {
           : '暂无文字回复'),
   }
 }
+
+// Use the round's original question timestamp, rendered in the device's time zone.
+export function previewTime({ user }: Round, en: boolean): string | undefined {
+  const date = new Date(user.createdAt)
+  if (!Number.isFinite(user.createdAt) || !Number.isFinite(date.getTime())) return undefined
+  return (en ? roundTimeEn : roundTimeZh).format(date)
+}
+
+const timeOptions: Intl.DateTimeFormatOptions = {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+}
+const roundTimeEn = new Intl.DateTimeFormat('en-US', timeOptions)
+const roundTimeZh = new Intl.DateTimeFormat('zh-CN', timeOptions)
