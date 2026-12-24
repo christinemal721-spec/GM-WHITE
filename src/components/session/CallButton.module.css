@@ -54,6 +54,15 @@
   font: 600 18px/26px var(--dsw-font-family);
   letter-spacing: 0.14em;
 }
+/* Give the mobile call title and back control breathing room below the
+   system bar, while keeping the total header height / lower controls unchanged. */
+@media (max-width: 767px) and (min-height: 481px) {
+  .top {
+    --call-title-gap: clamp(36px, 5vh, 48px);
+    padding-top: calc(var(--call-title-gap) + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(68px - var(--call-title-gap));
+  }
+}
 .top svg {
   width: 22px;
   height: 22px;
