@@ -159,7 +159,7 @@ function festival(now: Date): Line | undefined {
     return ['今晚，愿你平安。', 'May tonight be peaceful.']
   }
   if (month === 12 && date === 25) {
-    return ['圣诞快乐，愿光与你同行。', 'Merry Christmas. May light go with you.']
+    return ['圣诞快乐，铃儿响叮当。', 'Merry Christmas, jingle bells!']
   }
   try {
     const formatter = new Intl.DateTimeFormat('en-u-ca-chinese', {

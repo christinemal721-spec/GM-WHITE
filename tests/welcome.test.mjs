@@ -40,7 +40,7 @@ test('festival greetings replace milestone triggers, retain ordinary greetings a
     [new Date(2026, 7, 19, 12), '今夜，星河相逢。'],
     [new Date(2026, 8, 25, 12), '愿此夜，人月两圆。'],
     [new Date(2026, 11, 24, 12), '今晚，愿你平安。'],
-    [new Date(2026, 11, 25, 12), '圣诞快乐，愿光与你同行。'],
+    [new Date(2026, 11, 25, 12), '圣诞快乐，铃儿响叮当。'],
   ]
   for (const [date, expected] of holidays) {
     assert.equal(line(2, 0, 1, date)[0], expected)
