@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { normalizeTemperature, temperatureFields } from '../src/services/chat/temperature.ts'
+import { generationFields, normalizeTemperature, temperatureFields } from '../src/services/chat/temperature.ts'
 
 test('settings accept the slider endpoints and normalize to one decimal', () => {
   assert.equal(normalizeTemperature(0), 0)
@@ -17,4 +17,11 @@ test('actual parameter fields are omitted while thinking and when using model de
   assert.deepEqual(temperatureFields(1.6, true), {})
   assert.deepEqual(temperatureFields(undefined, false), {})
   assert.deepEqual(temperatureFields(Infinity, false), {})
+})
+
+test('generation fields preserve zero and omit unsupported or unset options', () => {
+  assert.deepEqual(generationFields(2, undefined, false), { temperature: 2 })
+  assert.deepEqual(generationFields(0, 0, false), { temperature: 0, frequency_penalty: 0 })
+  assert.deepEqual(generationFields(2, 0.5, true), {})
+  assert.deepEqual(generationFields(undefined, undefined, false), {})
 })

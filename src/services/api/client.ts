@@ -1,6 +1,6 @@
 import { translate, type TranslationMessage } from '../../i18n/index.js'
 import { loadFile } from '../chat/db.js'
-import { temperatureFields } from '../chat/temperature.js'
+import { generationFields } from '../chat/temperature.js'
 import { toSupportedImage } from '../imageFormat.js'
 import { resolveApiBase, resolveApiProtocol, useSettings } from '../settings.js'
 import { arkAlwaysThinks, arkThinkingFields } from './arkThinking.js'
@@ -179,7 +179,7 @@ export async function* streamMessage(
     yield* streamOpenAi(apiKey, body, signal, voice)
     return
   }
-  const { temperature, arkWebSearch: _arkWebSearch, ...requestBody } = body
+  const { temperature, frequencyPenalty, arkWebSearch: _arkWebSearch, ...requestBody } = body
   const response = await request(`${resolveApiBase()}/anthropic/v1/messages`, {
     method: 'POST',
     headers: {
@@ -189,7 +189,7 @@ export async function* streamMessage(
     },
     body: JSON.stringify({
       ...requestBody,
-      ...temperatureFields(temperature, body.thinking.type === 'enabled'),
+      ...generationFields(temperature, frequencyPenalty, body.thinking.type === 'enabled'),
       stream: true,
     }),
     signal,
@@ -379,7 +379,7 @@ async function* streamOpenAi(
   const payload: Record<string, unknown> = {
     model: body.model,
     messages,
-    ...temperatureFields(body.temperature, body.thinking.type === 'enabled' || (ark && arkAlwaysThinks(body.model))),
+    ...generationFields(body.temperature, body.frequencyPenalty, body.thinking.type === 'enabled' || (ark && arkAlwaysThinks(body.model))),
     ...(ark ? arkThinkingFields(body.model, body.thinking) : {}),
     ...arkSearchFields(body.model, arkSearchEnabled),
     stream: true,

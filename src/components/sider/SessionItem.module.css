@@ -23,6 +23,7 @@
     }
 
     &:hover,
+    &:has(.action [aria-expanded="true"]),
     &.active {
       .action {
         display: flex;
@@ -60,7 +61,8 @@
 }
 
 @media (hover: hover) {
-  .item:hover .unread {
+  .item:hover .unread,
+  .item:has(.action [aria-expanded="true"]) .unread {
     display: none;
   }
 }

@@ -10,6 +10,17 @@
   width: min(100%, 340px);
   min-width: 0;
   border-radius: 20px;
+  position: relative;
+  isolation: isolate;
+}
+.heading::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: var(--gm-bubble, 1);
   background: color-mix(in srgb, var(--dsw-alias-bg-base) 85%, var(--white-accent) 7%);
 }
 .record button,

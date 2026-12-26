@@ -713,3 +713,25 @@
 }
 .stepRow:lang(en) {flex-wrap:wrap;gap:6px}
 .stepRow:lang(en) .stepWord:first-child {flex-basis:100%}
+
+.generation {
+  padding-top: 14px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 14px;
+}
+.generation + .generation { border-top: 1px solid var(--ctx-line); margin-top: 8px; }
+.generation > div { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.generation small { display:block; font-size:11px; color:var(--dsw-alias-label-secondary); margin-top:2px; }
+.generation output, .generation button {
+  font: inherit;
+  font-size:13px;
+  font-variant-numeric:tabular-nums;
+  color:var(--ctx-ink);
+  background:var(--ctx-soft);
+  border:0;
+  border-radius:12px;
+  padding:7px 12px;
+  opacity:1;
+}
+.generation button:enabled { cursor:pointer; }
+.generation input { display:block; width:100%; height:30px; margin:6px 0 0; accent-color:var(--white-accent); cursor:pointer; }
