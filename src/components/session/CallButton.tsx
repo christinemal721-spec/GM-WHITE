@@ -1,3 +1,4 @@
+import { PulseFlow } from './PulseFlow.js'
 import { requestMicrophone } from '../../services/speech/recorder.js'
 import { TTS_SAMPLE_RATE } from '../../services/api/speech.js'
 import { prepareCall, saveCall } from '../../services/chat/store.js'
@@ -37,76 +38,6 @@ const endIcon = (
   </svg>
 )
 
-function AsciiFlow({ speaking }: { speaking: boolean }) {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const active = useRef(speaking)
-  useLayoutEffect(() => {
-    active.current = speaking
-  }, [speaking])
-  useLayoutEffect(() => {
-    const el = canvas.current
-    const ctx = el?.getContext('2d')
-    if (!el || !ctx) {
-      return
-    }
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let offset = 0
-    function draw() {
-      if (!el || !ctx || document.hidden) {
-        return
-      }
-      const w = el.clientWidth,
-        h = el.clientHeight
-      if (!w || !h) return
-      const pixel = Math.min(2, window.devicePixelRatio)
-      if (el.width !== Math.round(w * pixel) || el.height !== Math.round(h * pixel)) {
-        el.width = Math.round(w * pixel)
-        el.height = Math.round(h * pixel)
-      }
-      ctx.setTransform(pixel, 0, 0, pixel, 0, 0)
-      ctx.clearRect(0, 0, w, h)
-      ctx.font = '11px monospace'
-      ctx.fillStyle = getComputedStyle(el).color
-      const speaking = active.current
-      const chars = '.:;~=+*#'
-      for (let x = 0; x < w; x += 10) {
-        const a = h * (0.48 + 0.12 * Math.sin(x * 0.013 + offset))
-        const b = h * (0.52 + 0.18 * Math.cos(x * 0.009 - offset * 0.7))
-        for (let y = 0; y < h; y += 14) {
-          const noise = Math.abs((Math.sin(x * 82 + y * 35) * 731.313) % 1)
-          if (noise > 0.72) {
-            continue
-          }
-          const strength =
-            Math.max(Math.exp(-(((y - a) / 48) ** 2)), 0.7 * Math.exp(-(((y - b) / 38) ** 2))) *
-            (0.7 + 0.3 * Math.sin(x * 0.036 + y * 0.08 - offset * 2))
-          if (strength < 0.08) {
-            continue
-          }
-          ctx.globalAlpha = strength * (speaking ? 0.82 : 0.55)
-          ctx.fillText(chars[Math.floor(strength * 6 + noise * 2)], x, y)
-        }
-      }
-      if (!reduced.matches) {
-        offset += speaking ? 0.055 : 0.026
-      }
-    }
-    const observer = new ResizeObserver(draw)
-    observer.observe(el)
-    draw()
-    const timer = window.setInterval(() => {
-      if (!reduced.matches) {
-        draw()
-      }
-    }, 80)
-    return () => {
-      observer.disconnect()
-      clearInterval(timer)
-    }
-  }, [])
-  return <canvas ref={canvas} aria-hidden="true" className={styles.flow} />
-}
-
 function CallTime({ since }: { since: number }) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
@@ -141,6 +72,7 @@ export function CallButton({
 
   const notice = useRef<HTMLDialogElement>(null)
   const output = useRef<CallOutput>()
+  const words = useRef('')
   const [route, setRoute] = useState({ active: false, label: '' })
   const volume = useSettings((s) => s.callVolume)
   const [routeError, setRouteError] = useState(false)
@@ -162,6 +94,7 @@ export function CallButton({
     call.current = undefined
     output.current?.close()
     output.current = undefined
+    words.current = ''
     notice.current?.close()
   }
   function hide(next: 'mini' | 'off') {
@@ -304,7 +237,7 @@ export function CallButton({
       (session, seconds, entries) =>
         saveCall(session, seconds, entries, context.names),
       device,
-      { mic, identity: context.identity, opening: context.opening, stopRing }
+      { mic, identity: context.identity, opening: context.opening, stopRing, onWords: text => { if (output.current === device) words.current = text.slice(-48) } }
     )
   }
   async function toggleSpeaker() {
@@ -472,7 +405,7 @@ export function CallButton({
           {view === 'full' && (
             <>
               <ChatPhoto />
-              <AsciiFlow speaking={phase === 'speaking'} />
+              <PulseFlow output={output.current} mic={microphone.current} words={words} muted={muted} phase={phase} />
               <div className={styles.top}>
                 <IconButton
                   size="xl"
