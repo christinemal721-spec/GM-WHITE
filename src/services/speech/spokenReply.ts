@@ -6,17 +6,32 @@ export const CALL_INSTRUCTIONS =
 // Annotate only the request copy. Keep the transcript, search and exports untouched.
 export function markPastCalls(history: Message[], calls?: CallRecord[]) {
   if (!calls?.length) return history
-  const ids = new Set<string>()
+  const pairs = new Map<string, Map<string, string>>()
   for (const call of calls) {
-    for (const entry of call.entries) {
-      if ('messageId' in entry) ids.add(entry.messageId)
+    const ids = call.entries.flatMap((e) => ('messageId' in e ? [e.messageId] : []))
+    for (let i = 0; i + 1 < ids.length; i += 2) {
+      const replies = pairs.get(ids[i]) ?? new Map<string, string>()
+      replies.set(ids[i + 1], call.groupId ?? call.id ?? ids[0])
+      pairs.set(ids[i], replies)
     }
   }
-  return history.map((message, index) => {
-    const next = history[index + 1]
-    if (message.role !== 'user' || !ids.has(message.id) || !next || !ids.has(next.id))
-      return message
-    return { ...message, content: '【已挂断的语音通话 · 历史转写】\n' + message.content }
+  const groups = history.map((m, i) =>
+    m.role === 'user' ? pairs.get(m.id)?.get(history[i + 1]?.id) : undefined
+  )
+  return history.map((m, i) => {
+    if (m.role === 'user' && groups[i] && groups[i] !== groups[i - 2]) {
+      return { ...m, content: '【语音通话开始 · 历史转写，已挂断】\n' + m.content }
+    }
+    if (m.role === 'assistant' && groups[i - 1] && groups[i - 1] !== groups[i + 1]) {
+      return {
+        ...m,
+        blocks: [
+          ...(m.blocks ?? []),
+          { type: 'text' as const, text: '\n【语音通话结束 · 已挂断】' },
+        ],
+      }
+    }
+    return m
   })
 }
 
@@ -29,6 +44,15 @@ export function turnStyle(
 ) {
   if (voice) return [context, CALL_INSTRUCTIONS].filter(Boolean).join('\n\n')
   if (!calls?.length) return ''
+  const greetingOnly = calls.some(
+    (c) =>
+      c.endedAt &&
+      c.entries.some((e) => 'cue' in e) &&
+      c.entries.every((e) => 'cue' in e) &&
+      (c.anchor ?? null) === (history.at(-1)?.id ?? null)
+  )
+  if (greetingOnly)
+    return '【语音通话开始 → 语音通话结束】刚才接通后仅有问候，电话已挂断。现在使用文字聊天，不编造通话内容。'
   const recent = new Set(
     history
       .slice(-6)
@@ -37,7 +61,7 @@ export function turnStyle(
   )
   if (!calls.some((c) => c.entries.some((e) => 'messageId' in e && recent.has(e.messageId))))
     return ''
-  return '上一通语音电话已经挂断，现在已回到文字聊天。你无法再听到对方的声音或环境音。保留刚才聊过的内容，恢复此前文字对话的表达习惯，通话时只说台词的限制已解除。沿用通话前文字交流的叙述方式、篇幅和语气，原本有动作描写时可以自然使用。以当前消息的要求为准。'
+  return '【语音通话结束】上一通语音电话已经挂断，现在已回到文字聊天。你无法再听到对方的声音或环境音。保留刚才聊过的内容，恢复此前文字对话的表达习惯，通话时只说台词的限制已解除。沿用通话前文字交流的叙述方式、篇幅和语气，原本有动作描写时可以自然使用。以当前消息的要求为准。'
 }
 
 // Match performance cues rather than dropping all parentheses or Markdown emphasis.

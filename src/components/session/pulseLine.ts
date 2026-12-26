@@ -37,13 +37,32 @@ function hash(key: number) {
   n = Math.imul(n ^ (n >>> 16), 0x45d9f3b)
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296
 }
-export const cells = Array.from({ length: 61 * 29 }, (_, key) => ({
-  glyph: alphabet[Math.floor(hash(key) * alphabet.length)],
-  decode: hash(key + 2000) < 0.245,
-  phase: hash(key + 4000),
-  offset: Math.floor(hash(key + 6000) * 100),
-}))
-export function mixAt(time: number, elapsed: number) {
-  const u = time - Math.floor(time)
-  return Math.max(0, Math.min(1, u * 7, (1 - u) * 5, elapsed / 150, (2300 - elapsed) / 450))
-}
+// Short, contiguous fragments inspired by Shakespeare's Sonnet 18.
+// Kept independent of the transcript and all model requests.
+const fragments = [
+  '长夏',
+  '不凋零',
+  '夏日',
+  '清风',
+  '花蕾',
+  '诗行',
+  '晴空',
+  '温柔',
+  '永恒',
+  '不褪色',
+  '明眸',
+  '盛夏',
+]
+export const cells = Array.from({ length: 61 * 29 }, (_, key) => {
+  const col = Math.floor(key / 29),
+    row = key % 29
+  const group = Math.floor(col / 23) + row * 3
+  const word =
+    row === 14
+      ? ['长夏', '永不', '凋零'][Math.floor(col / 23)]
+      : fragments[Math.floor(hash(group + 420) * fragments.length)]
+  const pos = (col % 23) - Math.floor(hash(group + 725) * 13)
+  const verse =
+    (row === 14 || hash(group + 46) < 0.6) && pos >= 0 && pos < word.length ? word[pos] : ''
+  return { glyph: verse || alphabet[Math.floor(hash(key) * alphabet.length)], verse: !!verse }
+})

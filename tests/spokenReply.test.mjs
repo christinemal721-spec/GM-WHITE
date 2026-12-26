@@ -97,3 +97,23 @@ test('call boundary remains visible after follow-ups without editing stored chat
   assert.equal(markPastCalls(history, []), history)
   assert.equal(markPastCalls([history[0], { id: 'other' }], calls)[0], history[0])
 })
+
+test('call boundaries bracket each call once; text and stored blocks stay intact', () => {
+  const q = (id) => ({ role: 'user', id, content: id })
+  const a = (id) => ({ role: 'assistant', id, blocks: [{ type: 'text', text: id }] })
+  const c = (id, ids) => ({ id, entries: ids.map((messageId) => ({ messageId })) })
+  const history = [q('u'), a('a'), q('v'), a('b'), q('w'), a('c')]
+  const copy = structuredClone(history)
+  const result = markPastCalls(history, [c('one', ['u', 'a', 'v', 'b']), c('two', ['w', 'c'])])
+  assert.match(result[0].content, /语音通话开始/)
+  assert.equal(result[1].blocks.length, 1)
+  assert.equal(result[2].content, 'v')
+  assert.match(result[3].blocks.at(-1).text, /语音通话结束/)
+  assert.match(result[4].content, /语音通话开始/)
+  assert.match(result[5].blocks.at(-1).text, /已挂断/)
+  assert.deepEqual(history, copy)
+  assert.match(
+    turnStyle(false, undefined, history, [{ endedAt: 1, anchor: 'c', entries: [{ cue: '你好' }] }]),
+    /仅有问候/
+  )
+})

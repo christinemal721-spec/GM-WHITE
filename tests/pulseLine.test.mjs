@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { spectrum, cells, mixAt } from '../src/components/session/pulseLine.ts'
+import { spectrum, cells } from '../src/components/session/pulseLine.ts'
 
 test('silence is flat and sustained sound does not retrigger on a timer', () => {
   const step = spectrum(24000, 2048)
@@ -28,11 +28,10 @@ test('different voice bands peak separately, with a high centre and quiet edges'
   const bars = step(bins, 40)
   assert.ok(bars[0] > 12 && bars[30] < 1)
 })
-test('sparse decode fades and keeps the same cells', () => {
-  assert.equal(cells.length, 61 * 29)
-  const share = cells.filter((c) => c.decode).length / cells.length
-  assert.ok(share > 0.2 && share < 0.29)
-  assert.equal(mixAt(0.5, 0), 0)
-  assert.equal(mixAt(0.5, 800), 1)
-  assert.equal(mixAt(0.5, 2400), 0)
+test('fixed sonnet fragments stay sparse and visible on the baseline', () => {
+  const share = cells.filter((c) => c.verse).length / cells.length
+  assert.ok(share > 0.025 && share < 0.1)
+  const baseline = cells.filter((_, i) => i % 29 === 14)
+  assert.ok(baseline.some((c) => c.verse))
+  assert.ok(baseline.filter((c) => c.verse).length <= 8)
 })

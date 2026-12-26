@@ -166,7 +166,6 @@ export function startCall(
     opening: (signal: AbortSignal) => Promise<string>
     stopRing: () => void
     identity: string
-    onWords?: (text: string) => void
   }
 ) {
   const entries: CallEntry[] = []
@@ -181,7 +180,6 @@ export function startCall(
   }
   async function speak(key: string, text: string, signal: AbortSignal, onStart?: () => void) {
     speakingText = text
-    setup?.onWords?.(text)
     phase('preparingSpeech')
     let logged = false
     const playing = () => {
@@ -285,7 +283,6 @@ export function startCall(
         )
       }
       speakingText = text
-      setup?.onWords?.(text)
     }
     return {
       write,
@@ -410,7 +407,6 @@ export function startCall(
         }
         prompted = false
         activity()
-        setup?.onWords?.(text)
         mark('request')
         phase('answering')
         if (
@@ -421,6 +417,9 @@ export function startCall(
             setup
               ? [
                   setup.identity,
+                  entries.some(e => 'messageId' in e)
+                    ? '本次语音通话仍在进行中，继续刚才的话题，不重新接听。'
+                    : '【语音通话开始】电话刚刚接通，此前的文字聊天或历史通话均早于本次来电。',
                   ...entries
                     .slice(-1)
                     .flatMap((e) =>

@@ -72,7 +72,6 @@ export function CallButton({
 
   const notice = useRef<HTMLDialogElement>(null)
   const output = useRef<CallOutput>()
-  const words = useRef('')
   const [route, setRoute] = useState({ active: false, label: '' })
   const volume = useSettings((s) => s.callVolume)
   const [routeError, setRouteError] = useState(false)
@@ -94,7 +93,6 @@ export function CallButton({
     call.current = undefined
     output.current?.close()
     output.current = undefined
-    words.current = ''
     notice.current?.close()
   }
   function hide(next: 'mini' | 'off') {
@@ -237,7 +235,7 @@ export function CallButton({
       (session, seconds, entries) =>
         saveCall(session, seconds, entries, context.names),
       device,
-      { mic, identity: context.identity, opening: context.opening, stopRing, onWords: text => { if (output.current === device) words.current = text.slice(-48) } }
+      { mic, identity: context.identity, opening: context.opening, stopRing }
     )
   }
   async function toggleSpeaker() {
@@ -405,7 +403,7 @@ export function CallButton({
           {view === 'full' && (
             <>
               <ChatPhoto />
-              <PulseFlow output={output.current} mic={microphone.current} words={words} muted={muted} phase={phase} />
+              <PulseFlow output={output.current} mic={microphone.current} muted={muted} phase={phase} />
               <div className={styles.top}>
                 <IconButton
                   size="xl"

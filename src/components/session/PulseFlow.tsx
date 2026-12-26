@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { TTS_SAMPLE_RATE } from '../../services/api/speech.js'
 import type { CallOutput } from '../../services/speech/callOutput.js'
-import { spectrum, cells, mixAt } from './pulseLine.js'
+import { spectrum, cells } from './pulseLine.js'
 import styles from './CallButton.module.css'
 
 function meter(source: AudioNode) {
@@ -29,9 +29,8 @@ type Props = {
   mic?: MediaStream
   phase: string
   muted: boolean
-  words: RefObject<string>
 }
-export function PulseFlow({ output, mic, phase, muted, words }: Props) {
+export function PulseFlow({ output, mic, phase, muted }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const state = useRef({ phase, muted })
   useLayoutEffect(() => {
@@ -59,9 +58,6 @@ export function PulseFlow({ output, mic, phase, muted, words }: Props) {
       w = 0,
       h = 0,
       ratio = 1
-    let previous = '',
-      decoded: string[] = [],
-      changed = -Infinity
     const resize = () => {
       w = el.clientWidth
       h = el.clientHeight
@@ -86,12 +82,6 @@ export function PulseFlow({ output, mic, phase, muted, words }: Props) {
         ctx.fillStyle = getComputedStyle(el).color
         lastColor = now
       }
-      const value = words.current ?? ''
-      if (value !== previous && now - changed > 520) {
-        previous = value
-        changed = now
-        decoded = Array.from(value.replace(/[^\p{L}\p{N}]/gu, '')).slice(-16)
-      }
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
       ctx.clearRect(0, 0, w, h)
       ctx.textAlign = 'center'
@@ -114,15 +104,9 @@ export function PulseFlow({ output, mic, phase, muted, words }: Props) {
           const cell = cells[(col + 30) * 29 + row + 14]
           const x = w / 2 + dx * col,
             y = h / 2 + dy * row
-          const clock = now / 1450 + cell.phase
-          const mix =
-            cell.decode && decoded.length && !reduce.matches ? mixAt(clock, now - changed) : 0
-          if (mix < 1) draw(cell.glyph, x, y, alpha * (1 - mix))
-          if (mix > 0) {
-            ctx.font = readable
-            draw(decoded[(cell.offset + Math.floor(clock)) % decoded.length], x, y, alpha * mix)
-            ctx.font = normal
-          }
+          if (cell.verse) ctx.font = readable
+          draw(cell.glyph, x, y, alpha)
+          if (cell.verse) ctx.font = normal
         }
       }
     }
@@ -133,6 +117,6 @@ export function PulseFlow({ output, mic, phase, muted, words }: Props) {
       input?.stop()
       speaker?.stop()
     }
-  }, [output, mic, words])
+  }, [output, mic])
   return <canvas className={styles.flow} ref={canvas} aria-hidden="true" />
 }

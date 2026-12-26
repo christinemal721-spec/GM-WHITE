@@ -3,7 +3,7 @@ import { useTranslate } from '../../i18n/index.js'
 import { deleteCall } from '../../services/chat/store.js'
 import { Button } from '../base/Button.js'
 import { Modal } from '../base/Modal.js'
-import { IconTrashOutline16 } from '../base/icons.js'
+import { IconChevronDownOutline14, IconTrashOutline16 } from '../base/icons.js'
 import { showToast } from '../base/toastState.js'
 import type { CallRecord, Message } from '../../services/chat/types.js'
 import { useSettings } from '../../services/settings.js'
@@ -40,18 +40,57 @@ export function CallCard({
       data-call-last={open ? undefined : (call.anchor ?? undefined)}
     >
       <div className={styles.heading}>
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
-          <path d="M2 12Q12 2 22 12Q23 13 22 15L18 17Q16 17 16 15L15.7 12.8Q12 11.4 8.3 12.8L8 15Q8 17 6 17L2 15Z" />
-        </svg>
-        {en ? 'Call ended' : '通话已结束'} · {duration}
-        <button
-          type="button"
-          className={styles.remove}
-          aria-label={label}
-          onClick={() => setConfirming(true)}
-        >
-          <IconTrashOutline16 />
+        <button type="button" className={styles.toggle} aria-expanded={open} onClick={toggle}>
+          <svg
+            className={styles.signal}
+            width="32"
+            height="32"
+            viewBox="0 0 32 32"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            {[4, 10, 18, 9, 24, 15, 7, 3].map((h, i) => (
+              <path key={i} d={'M' + (2 + i * 4) + ' ' + (16 - h / 2) + 'v' + h} />
+            ))}
+          </svg>
+          <span className={styles.info}>
+            <span className={styles.title}>
+              {en ? 'Call ended' : '通话已结束'} <time>{duration}</time>
+            </span>
+            <span className={styles.meta}>
+              {call.endedAt
+                ? new Date(call.endedAt).toLocaleTimeString(en ? 'en-US' : 'zh-CN', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hourCycle: 'h23',
+                  }) + ' · '
+                : ''}
+              {count
+                ? en
+                  ? count + ' rounds'
+                  : count + ' 轮对话'
+                : en
+                  ? 'Greeting only'
+                  : '仅问候'}
+            </span>
+          </span>
+          <span className={styles.arrow}>
+            <IconChevronDownOutline14 />
+          </span>
         </button>
+        {open && (
+          <button
+            type="button"
+            className={styles.remove}
+            aria-label={label}
+            onClick={() => setConfirming(true)}
+          >
+            <IconTrashOutline16 />
+          </button>
+        )}
         {confirming && (
           <Modal
             title={en ? 'Delete this call?' : '删除这次通话？'}
@@ -86,10 +125,6 @@ export function CallCard({
           </Modal>
         )}
       </div>
-      <button type="button" aria-expanded={open} className={styles.toggle} onClick={toggle}>
-        {count ? (en ? count + ' rounds' : count + ' 轮对话') : en ? 'Greeting' : '仅问候'}
-        <span>{open ? (en ? 'Collapse' : '收起') : en ? 'Expand' : '展开'}</span>
-      </button>
     </div>
   )
 }
@@ -98,7 +133,7 @@ export function CallEnd({ toggle }: { toggle: () => void }) {
   const en = useSettings((s) => s.locale) === 'en-US'
   return (
     <button type="button" className={styles.end} onClick={toggle}>
-      {en ? 'Collapse call' : '收起通话'} ⌃
+      {en ? 'Collapse call' : '收起通话'} <IconChevronDownOutline14 />
     </button>
   )
 }
