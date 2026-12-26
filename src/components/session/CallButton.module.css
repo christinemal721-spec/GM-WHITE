@@ -38,7 +38,7 @@
   width: 100%;
   height: 56%;
   color: var(--white-accent);
-  mask-image: linear-gradient(transparent, black 22%, black 78%, transparent);
+  mask-image: linear-gradient(transparent, black 6%, black 94%, transparent);
 }
 .top,
 .bottom {

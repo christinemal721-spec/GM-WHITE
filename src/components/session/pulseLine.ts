@@ -1,51 +1,49 @@
-// Pulse amplitudes are relative to the canvas, not the device pixel ratio.
-export type Beat = { at: number; power: number; ai: boolean; step: number }
-const weights = [0.055, 0.23, 0.71, 1, 1, 0.71, 0.23, 0.055]
-const centers = [112, 192, 267, 342, 418, 493, 568, 648]
-const rhythm = [0.32, 1, 0.52, 0.69, 0.28, 0.51, 0.94, 0.37]
-const lobes = [
-  [-35, 0.12, 5, 10],
-  [-15, -0.18, 4, 50],
-  [0, 1, 6.8, 83],
-  [17, -0.69, 6, 122],
-  [36, 0.19, 7, 190],
-]
-export function pulseLine(line: Float32Array, beats: Beat[], now: number) {
-  line.fill(0)
-  const scale = (line.length - 1) / 760
-  for (const beat of beats) {
-    for (let i = 0; i < 8; i++) {
-      const lag = beat.power > 0.65 ? (beat.step % 3 ? i : 7 - i) * 12 : Math.abs(i - 3) * 14
-      const age = (now - beat.at - lag) / (beat.ai ? 1.11 : 0.9)
-      if (age < 0 || age > 550) continue
-      const amp = weights[i] * beat.power * (0.24 + 0.76 * rhythm[(i + beat.step * 3) % 8])
-      for (const [shift, height, sigma, delay] of lobes) {
-        const t = age - delay
-        if (t < -45) continue
-        const strength =
-          amp *
-          height *
-          Math.exp(-Math.max(0, t - 57) / (shift === 36 ? 74 : 60)) *
-          Math.min(1, (t + 45) / 45) ** 2
-        const x = (centers[i] + shift) * scale,
-          width = sigma * scale
-        for (let j = Math.ceil(x - 3 * width); j <= x + 3 * width; j++) {
-          line[j] -= strength * Math.exp(-0.5 * ((j - x) / width) ** 2)
-        }
-      }
+// Mirrored log-frequency bands. Positions are stable as levels rise and fall.
+export const HALF = 30
+export function spectrum(sampleRate: number, fftSize: number) {
+  const edges = Array.from({ length: HALF + 2 }, (_, i) =>
+    Math.round((85 * (5600 / 85) ** (i / (HALF + 1)) * fftSize) / sampleRate)
+  )
+  const energy = new Float32Array(HALF + 1)
+  const smooth = new Float32Array(HALF + 1)
+  const heights = new Float32Array(HALF + 1)
+  const weights = energy.map((_, i) => Math.exp(-((i / 19) ** 2.5)))
+  const peaks = energy.map((_, i) => -36 - i * 0.48)
+  return (bins: Float32Array | null, dt: number) => {
+    for (let i = 0; i <= HALF; i++) {
+      let power = 0
+      const start = edges[i],
+        end = Math.max(start + 1, edges[i + 1])
+      if (bins) for (let j = start; j < end; j++) power += 10 ** ((bins[j] ?? -Infinity) / 10)
+      const db = 10 * Math.log10(power / (end - start))
+      peaks[i] = Math.max(db, peaks[i] - dt * 0.002, -42 - i * 0.48)
+      energy[i] =
+        Math.min(1.08, Math.max(0, (db - peaks[i] + 32) / 35)) *
+        Math.min(1, Math.max(0, (db + 83) / 16))
     }
+    for (let i = 0; i <= HALF; i++) {
+      const target =
+        energy[i] * 0.64 + ((energy[i - 1] ?? energy[i]) + (energy[i + 1] ?? energy[i])) * 0.18
+      smooth[i] += (target - smooth[i]) * (1 - Math.exp(-dt / (target > smooth[i] ? 30 : 158)))
+      heights[i] = Math.min(13.6, 14.6 * smooth[i] ** 1.65) * weights[i]
+    }
+    return heights
   }
 }
-export function beatDetector() {
-  let last = -Infinity,
-    floor = 0,
-    step = 0
-  return (now: number, level: number, ai: boolean): Beat | undefined => {
-    const onset = level > floor * 1.28 + 0.04
-    floor += 0.19 * (level - floor)
-    const gap = now - last
-    if (level < 0.095 || gap < (ai ? 230 : 170) || (!onset && gap < (ai ? 490 : 375))) return
-    last = now
-    return { at: now, power: Math.min(1, 0.25 + level * 0.88), ai, step: step++ }
-  }
+
+const alphabet = '01X79+<>/{}%#$&=VABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+function hash(key: number) {
+  let n = Math.imul(key ^ 0x45d9f3b, 0x45d9f3b)
+  n = Math.imul(n ^ (n >>> 16), 0x45d9f3b)
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296
+}
+export const cells = Array.from({ length: 61 * 29 }, (_, key) => ({
+  glyph: alphabet[Math.floor(hash(key) * alphabet.length)],
+  decode: hash(key + 2000) < 0.245,
+  phase: hash(key + 4000),
+  offset: Math.floor(hash(key + 6000) * 100),
+}))
+export function mixAt(time: number, elapsed: number) {
+  const u = time - Math.floor(time)
+  return Math.max(0, Math.min(1, u * 7, (1 - u) * 5, elapsed / 150, (2300 - elapsed) / 450))
 }
