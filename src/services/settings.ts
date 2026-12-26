@@ -52,6 +52,8 @@ type Settings = {
   autoBackup: boolean
   thinking: boolean
   search: boolean
+  /** 方舟搜索独立保存，默认关闭，避免切换来源时产生搜索费用。 */
+  arkSearch: boolean
   siderCollapsed: boolean
 }
 
@@ -73,6 +75,7 @@ const KEYS = {
   autoBackup: 'gmwhite:auto-backup',
   thinking: 'gmwhite:thinking',
   search: 'gmwhite:search',
+  arkSearch: 'gmwhite:ark-search',
   siderCollapsed: 'gmwhite:sider-collapsed',
 } as const
 
@@ -227,6 +230,7 @@ export const useSettings = create<Settings>(() => {
     autoBackup: read(KEYS.autoBackup) === 'true',
     thinking: read(KEYS.thinking) === 'true',
     search: read(KEYS.search) === 'true',
+    arkSearch: read(KEYS.arkSearch) === 'true',
     siderCollapsed: read(KEYS.siderCollapsed) === 'true',
   }
 })
@@ -368,6 +372,11 @@ export const setThinking = (thinking: boolean) => {
 export const setSearch = (search: boolean) => {
   write(KEYS.search, String(search))
   useSettings.setState({ search })
+}
+
+export const setArkSearch = (arkSearch: boolean) => {
+  write(KEYS.arkSearch, String(arkSearch))
+  useSettings.setState({ arkSearch })
 }
 
 export const setSiderCollapsed = (siderCollapsed: boolean) => {

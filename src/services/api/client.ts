@@ -4,6 +4,7 @@ import { temperatureFields } from '../chat/temperature.js'
 import { toSupportedImage } from '../imageFormat.js'
 import { resolveApiBase, resolveApiProtocol, useSettings } from '../settings.js'
 import { arkAlwaysThinks, arkThinkingFields } from './arkThinking.js'
+import { arkSearchCount, arkSearchFields, canArkSearch, collectArkCitations } from './arkSearch.js'
 import { readMessageEvent } from './parseEvent.js'
 import { readServerSentEvents } from './sse.js'
 import type {
@@ -14,6 +15,7 @@ import type {
   MessageStreamEvent,
   MessageUsage,
   StopReason,
+  TextCitation,
 } from './types.js'
 
 /** 引用 Files API 上传的图片、调用 Anthropic 兼容 Files API 时必须携带 */
@@ -177,7 +179,7 @@ export async function* streamMessage(
     yield* streamOpenAi(apiKey, body, signal, voice)
     return
   }
-  const { temperature, ...requestBody } = body
+  const { temperature, arkWebSearch: _arkWebSearch, ...requestBody } = body
   const response = await request(`${resolveApiBase()}/anthropic/v1/messages`, {
     method: 'POST',
     headers: {
@@ -243,13 +245,16 @@ type OpenAiChunk = {
       content?: string | null
       reasoning_content?: string | null
       reasoning?: string | null
+      annotations?: unknown
     }
+    message?: { annotations?: unknown }
     finish_reason?: string | null
   }[]
   usage?: {
     prompt_tokens?: number
     completion_tokens?: number
     prompt_tokens_details?: { cached_tokens?: number }
+    tool_usage?: { web_search?: number }
   }
 }
 
@@ -370,11 +375,13 @@ async function* streamOpenAi(
   const messages = await toOpenAiMessages(body)
   const settings = useSettings.getState()
   const ark = settings.apiSource === 'ark'
+  const arkSearchEnabled = ark && !voice && body.arkWebSearch === true && canArkSearch(body.model)
   const payload: Record<string, unknown> = {
     model: body.model,
     messages,
     ...temperatureFields(body.temperature, body.thinking.type === 'enabled' || (ark && arkAlwaysThinks(body.model))),
     ...(ark ? arkThinkingFields(body.model, body.thinking) : {}),
+    ...arkSearchFields(body.model, arkSearchEnabled),
     stream: true,
   }
   // 硅基流动用 enable_thinking 在推理 / 非推理模式之间切换
@@ -405,6 +412,8 @@ async function* streamOpenAi(
   let currentKind: 'text' | 'thinking' | null = null
   let finishReason: string | null = null
   let usage: MessageUsage | undefined
+  let searchCount: number | undefined
+  const searchCitations = new Map<string, TextCitation>()
 
   const startMessage = (chunk: OpenAiChunk): MessageStreamEvent[] => {
     if (started) {
@@ -460,6 +469,8 @@ async function* streamOpenAi(
       yield event
     }
     if (chunk.usage) {
+      // 仅记录服务端真实返回的累计次数，不将按钮状态视为实际搜索。
+      if (arkSearchEnabled) searchCount = arkSearchCount(chunk.usage.tool_usage?.web_search) ?? searchCount
       usage = mapUsage(chunk.usage)
     }
     const choice = chunk.choices?.[0]
@@ -470,6 +481,10 @@ async function* streamOpenAi(
       finishReason = choice.finish_reason
     }
     const delta = choice.delta
+    if (arkSearchEnabled) {
+      collectArkCitations(delta?.annotations, searchCitations)
+      collectArkCitations(choice.message?.annotations, searchCitations)
+    }
     if (!delta) {
       continue
     }
@@ -508,8 +523,17 @@ async function* streamOpenAi(
   if (!started) {
     yield { type: 'message_start', message: { id: '', model: body.model } }
   }
+  // 方舟引用只有整轮来源列表，没有文本位置；集中在回答末尾展示，不伪造逐句引用。
+  if (currentKind === 'text') {
+    for (const citation of searchCitations.values()) {
+      yield { type: 'content_block_delta', index: currentIndex, delta: { type: 'citations_delta', citation } }
+    }
+  }
   if (currentKind) {
     yield { type: 'content_block_stop', index: currentIndex }
+  }
+  if (usage && searchCount !== undefined) {
+    usage = { ...usage, server_tool_use: { web_search_requests: searchCount, tool_search: 0 } }
   }
   yield {
     type: 'message_delta',

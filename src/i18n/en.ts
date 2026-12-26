@@ -403,6 +403,8 @@ export const en = {
   modelNoImageTip: 'This model does not support images. Remove them or choose a vision-capable model.',
   openAiNoSearchTooltip: 'Web search is not available with the OpenAI-compatible API',
   siliconflowNoSearchTooltip: 'SiliconFlow chat completions has no built-in web search',
+  arkSearchTooltip: 'Search when needed; Doubao Search must be activated in Ark and may incur charges',
+  arkEndpointSearchTooltip: 'Endpoint model must support activated Doubao Search; charges may apply',
   arkAlwaysThinkingTooltip: 'This Ark model always uses deep thinking',
   openAiNoThinkTooltip: 'DeepThink is not sent to OpenAI-compatible APIs',
   search: 'Search',

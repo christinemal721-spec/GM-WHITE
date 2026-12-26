@@ -395,6 +395,8 @@ export const zh = {
   modelNoImageTip: '当前模型不支持图片识别，请先移除图片或换一个支持图片的模型',
   openAiNoSearchTooltip: 'OpenAI 兼容接口不支持智能搜索',
   siliconflowNoSearchTooltip: '硅基流动的对话接口没有内置联网搜索',
+  arkSearchTooltip: '按需联网；须在方舟开通豆包搜索，可能额外计费',
+  arkEndpointSearchTooltip: '接入点需支持豆包搜索并已开通服务，可能额外计费',
   arkAlwaysThinkingTooltip: '此方舟模型始终开启深度思考',
   openAiNoThinkTooltip: 'OpenAI 兼容接口不发送深度思考开关',
   search: '智能搜索',

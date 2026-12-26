@@ -9,6 +9,7 @@ import { create } from 'zustand'
 import { getAbortReason, throwIfAborted } from '../../utils/abort.js'
 import { createId } from '../../utils/id.js'
 import { ApiError, streamMessage } from '../api/client.js'
+import { canArkSearch } from '../api/arkSearch.js'
 import type { ChatModel, CreateMessageRequest } from '../api/types.js'
 import { getFileErrorCode, isRetryableApiError } from '../api/errors.js'
 import {
@@ -434,7 +435,7 @@ const createReply = (voice = false): AssistantMessage => {
     createdAt: Date.now(),
     model,
     thinking: voice ? false : thinking,
-    search,
+    search: settings.apiSource === 'ark' ? !voice && settings.arkSearch && canArkSearch(model) : search,
     prefix: true,
     status: 'pending',
     blocks: [],
@@ -1122,13 +1123,14 @@ export const continueReply = (sessionId: string, messageId: string) => {
   ) {
     return
   }
-  const { thinking, search } = useSettings.getState()
+  const { thinking, search, apiSource, arkSearch } = useSettings.getState()
   const reply: AssistantMessage = {
     ...previous,
     // 未记录请求配置的回复，续写时使用默认模型和当前开关。
     model: resolveRecordedModel(previous.model),
     thinking: previous.thinking ?? thinking,
-    search: previous.search ?? search,
+    // 方舟历史回复可能保存过未生效的旧全局开关；续写仅采用显式方舟设置。
+    search: apiSource === 'ark' ? arkSearch && canArkSearch(resolveRecordedModel(previous.model)) : previous.search ?? search,
     status: 'pending',
     stopReason: undefined,
     stopDetails: undefined,
@@ -1670,6 +1672,8 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             messages,
             thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
             tools: proModel || openAi ? [] : serverTools(initial.search ?? false),
+            ...(settings.apiSource === 'ark' && !request.voice && initial.search && settings.arkSearch && canArkSearch(requestModel)
+              ? { arkWebSearch: true } : {}),
             ...(!proModel && !openAi && titleRequests.has(controller)
               ? { title: { enabled: true } }
               : {}),

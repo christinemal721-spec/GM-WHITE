@@ -11,8 +11,9 @@ import {
   IconStopFill16,
   IconThinkOutline14,
 } from '../base/icons.js'
-import { resolveApiProtocol, setSearch, setThinking, useSettings } from '../../services/settings.js'
+import { resolveApiProtocol, setArkSearch, setSearch, setThinking, useSettings } from '../../services/settings.js'
 import { arkAlwaysThinks } from '../../services/api/arkThinking.js'
+import { canArkSearch, isArkSearchEndpoint } from '../../services/api/arkSearch.js'
 import { supportsVision } from '../../services/modelCapabilities.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { sendMessage, stopReply, useChatStore } from '../../services/chat/store.js'
@@ -66,7 +67,7 @@ const Input = ({ sessionId, onVoiceBusy }: { sessionId: string | null; onVoiceBu
   const thinking = useSettings((state) => state.thinking)
   const importingHistory = useChatStore((state) => state.importingHistory)
   const isMobile = useIsMobile()
-  const search = useSettings((state) => state.search)
+  const search = useSettings((state) => state.apiSource === 'ark' ? state.arkSearch : state.search)
   const model = useSettings((state) => state.model)
   const apiSource = useSettings((state) => state.apiSource)
   const openAi = useSettings((state) => resolveApiProtocol(state) === 'openai')
@@ -78,6 +79,11 @@ const Input = ({ sessionId, onVoiceBusy }: { sessionId: string | null; onVoiceBu
     : canThink ? t('deactivatedThinkTooltip') : t('openAiNoThinkTooltip')
   // 只有 DeepSeek 官方的 Pro 模型有这些限制；其他模型按各自能力处理
   const proModel = !openAi && model === 'deepseek-v4-pro'
+  const arkSearch = apiSource === 'ark' && canArkSearch(model)
+  const showSearch = !openAi || arkSearch
+  const searchTooltip = arkSearch
+    ? t(isArkSearchEndpoint(model) ? 'arkEndpointSearchTooltip' : 'arkSearchTooltip')
+    : t(proModel ? 'proNoSearchTooltip' : 'deactivatedSearchTooltip')
   // 纯文本模型（如 DeepSeek-V3.2）不发送图片；DeepSeek 官方仍按 Pro 特殊处理
   const imagesSupported = openAi ? supportsVision(model) : !proModel
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -320,21 +326,21 @@ const Input = ({ sessionId, onVoiceBusy }: { sessionId: string | null; onVoiceBu
               <span className={styles.toggleLabel}>{t('thinkingSwitch')}</span>
             </button>
           </Tooltip>
-          {openAi ? null : (
-            <Tooltip content={proModel ? t('proNoSearchTooltip') : t('deactivatedSearchTooltip')}>
+          {showSearch ? (
+            <Tooltip content={searchTooltip}>
               <button
                 type="button"
                 className={clsx(styles.toggle, search && !proModel && styles.selected)}
                 aria-label={t('search')}
                 aria-pressed={search && !proModel}
                 disabled={proModel}
-                onClick={() => setSearch(!search)}
+                onClick={() => arkSearch ? setArkSearch(!search) : setSearch(!search)}
               >
                 <IconGlobeLanguageOutline14 />
                 <span className={styles.toggleLabel}>{t('search')}</span>
               </button>
             </Tooltip>
-          )}
+          ) : null}
         </div>
         <div className={styles.right}>
           {openAi ? null : (

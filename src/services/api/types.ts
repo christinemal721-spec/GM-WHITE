@@ -179,6 +179,8 @@ export type CreateMessageRequest = {
   messages: MessageParam[]
   thinking: { type: 'enabled' | 'disabled' }
   temperature?: number
+  /** 仅方舟 Chat API 使用，不发送至 DeepSeek Messages API。 */
+  arkWebSearch?: boolean
   tools: (DeepseekWebSearchTool | DeepseekReadUrlTool)[]
   safety_check?: { level: 'high' }
   title?: { enabled: boolean }
