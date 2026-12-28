@@ -1,4 +1,3 @@
-import { MAX_TEMPERATURE, normalizeTemperature } from './temperature.js'
 import { callNames, callHello } from './callOpening.js'
 import { markPastCalls, turnStyle, spokenReply } from '../speech/spokenReply.js'
 import {callRows, callUserIds, forkCall} from './callRecord.js'
@@ -730,12 +729,6 @@ export const setContextExcludedExact = (id: string, userIds: string[]) => {
     return
   }
   updateSession(id, (current) => ({ ...current, contextExcluded: [...userIds] }))
-  persist(id)
-}
-
-export const setGenerationValue = (id: string, key: 'temperature' | 'frequencyPenalty', value?: number) => {
-  if (get().importingHistory || deletingSessions.has(id) || !getSession(id)) return
-  updateSession(id, current => ({ ...current, [key]: normalizeTemperature(value) }))
   persist(id)
 }
 
@@ -1671,15 +1664,10 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             : built.messages
         sentMessages = messages
         // Pro 不支持服务端工具（联网搜索 / 读链接）和自动生成标题，声明了就会被服务端直接拒绝
-        const currentChat = getSession(sessionId)
         const events = streamMessage(
           useSettings.getState().apiKey ?? '',
           {
             model: requestModel,
-            ...(!request.voice && {
-              temperature: normalizeTemperature(currentChat?.temperature) ?? MAX_TEMPERATURE,
-              frequencyPenalty: currentChat?.frequencyPenalty,
-            }),
             system: [SYSTEM_PROMPT, compactionText, built.system, turnStyle(!!request.voice, request.callContext, history, getSession(sessionId)?.calls)].filter(Boolean).join('\n\n'),
             messages,
             thinking: { type: initial.thinking ? 'enabled' : 'disabled' },

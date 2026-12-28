@@ -14,12 +14,3 @@ export const temperatureFields = (value: unknown, thinking: boolean): { temperat
   const temperature = thinking ? undefined : normalizeTemperature(value)
   return temperature === undefined ? {} : { temperature }
 }
-
-export const generationFields = (temperature: unknown, penalty: unknown, thinking: boolean) => {
-  if (thinking) return {}
-  const frequency = normalizeTemperature(penalty)
-  return {
-    ...temperatureFields(temperature, false),
-    ...(frequency === undefined ? {} : { frequency_penalty: frequency }),
-  }
-}

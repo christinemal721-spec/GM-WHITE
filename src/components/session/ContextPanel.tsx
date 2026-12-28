@@ -1,4 +1,3 @@
-import { MAX_TEMPERATURE, normalizeTemperature } from '../../services/chat/temperature.js'
 import { Switch } from '../base/Switch.js'
 import clsx from 'clsx'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -8,7 +7,6 @@ import { getVisibleMessages } from '../../services/chat/branches.js'
 import { buildSummary, estimateTokens } from '../../services/chat/context.js'
 import { getContextRounds, getReplyText } from '../../services/chat/reply.js'
 import {
-  setGenerationValue,
   setContextCompress,
   setContextExcluded,
   setContextExcludedExact,
@@ -89,37 +87,6 @@ const fmt = (value: number) => Math.round(value).toLocaleString('en-US')
  * 压缩早期对话（步进器 + 常用值 + 自动压缩开关），和发送哪些轮次（范围分段 + 逐轮勾选）。
  * 说明文字平时收起，点标题旁的「?」再看。
  */
-const GenerationSlider = ({ session, field }: { session: Session; field: 'temperature' | 'frequencyPenalty' }) => {
-  const t = useTranslate()
-  const temp = field === 'temperature'
-  const title = temp ? t('generationTemp') : t('generationPenalty')
-  const english = temp ? 'Temperature' : 'Frequency Penalty'
-  const saved = normalizeTemperature(session[field]) ?? (temp ? MAX_TEMPERATURE : undefined)
-  const [draft, setDraft] = useState<number>()
-  const value = draft ?? saved
-  const commit = () => {
-    if (draft === undefined) return
-    setGenerationValue(session.id, field, draft)
-    setDraft(undefined)
-  }
-  return (
-    <div className={styles.generation}>
-      <div>
-        <label htmlFor={field}>{title}{title !== english && <small>{english}</small>}</label>
-        {temp ? <output htmlFor={field}>{value?.toFixed(1)}</output> :
-          <button type="button" disabled={value === undefined} aria-label={t('generationDefault')}
-            onClick={() => setGenerationValue(session.id, field)}>
-            {value === undefined ? t('generationDefault') : value.toFixed(1) + ' ↺'}
-          </button>}
-      </div>
-      <input id={field} type="range" min={0} max={2} step={0.1} value={value ?? 0}
-        aria-valuetext={value?.toFixed(1) ?? t('generationDefault')}
-        onChange={e => setDraft(e.currentTarget.valueAsNumber)}
-        onPointerUp={commit} onPointerCancel={commit} onKeyUp={commit} onBlur={commit} />
-    </div>
-  )
-}
-
 export const ContextPanel = ({ session, onClose }: { session: Session; onClose: () => void }) => {
   const t = useTranslate()
   const maskRef = useRef<HTMLDivElement>(null)
@@ -554,15 +521,6 @@ export const ContextPanel = ({ session, onClose }: { session: Session; onClose: 
             {autoCompact && countShown > 0 ? (
               <p className={styles.stackNote}>{t('contextStackNote', { count: countShown })}</p>
             ) : null}
-          </section>
-
-          <section className={styles.card} key={session.id}>
-            <div className={styles.cardHead}>
-              <h3 className={styles.cardTitle}>{t('generationTitle')}</h3>
-              <span className={styles.cardSub}>{t('generationScope')}</span>
-            </div>
-            <GenerationSlider session={session} field="temperature" />
-            <GenerationSlider session={session} field="frequencyPenalty" />
           </section>
 
           {/* 发送哪些轮次 */}

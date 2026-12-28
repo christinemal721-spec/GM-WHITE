@@ -1,5 +1,4 @@
 declare const styles: {
-  readonly "generation": string;
   readonly "mask": string;
   readonly "panel": string;
   readonly "head": string;
