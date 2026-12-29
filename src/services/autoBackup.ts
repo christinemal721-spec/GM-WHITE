@@ -21,12 +21,13 @@ const HANDLE_KEY = 'backup-handle'
 const SAVED_KEY = 'gmwhite:auto-backup-saved'
 const DEFAULT_EVERY = 10
 
-type PromptKind = 'save' | 'permission' | null
+type PromptKind = 'save' | 'permission' | 'sharing' | 'waiting' | 'cancelled' | 'failed'
+  | 'download' | 'downloadFailed' | 'missing' | null
 
 type AutoBackupState = {
   /** 最近一次生成备份的时间 */
   latestAt: number | null
-  /** 最近一次真正存到文件（覆盖写入 / 分享 / 下载）的那份备份的生成时间 */
+  /** 最近一次真正存到文件（覆盖写入 / 分享完成 / 用户确认下载）的那份备份的生成时间 */
   savedAt: number | null
   /** 已选的覆盖目标文件名（仅支持文件句柄的浏览器） */
   targetName: string | null
@@ -46,6 +47,7 @@ export const useAutoBackup = create<AutoBackupState>(() => ({
 
 /** 最新一份备份放在内存里，点「存到文件」时同步取用，避免 iOS 因异步读取丢掉用户手势 */
 let latestFile: File | null = null
+let attempt = 0
 
 // ---------- 文件句柄（只在支持 File System Access 的浏览器里有） ----------
 
@@ -163,8 +165,9 @@ export const runAutoBackup = async (): Promise<void> => {
     }
     const createdAt = Date.now()
     await db.saveBackup({ id: BACKUP_ID, name: BACKUP_FILE_NAME, blob, createdAt })
+    ++attempt
     latestFile = new File([blob], BACKUP_FILE_NAME, { type: 'application/zip' })
-    useAutoBackup.setState({ latestAt: createdAt })
+    useAutoBackup.setState({ latestAt: createdAt, prompt: null })
 
     const handle = await loadHandle()
     if (handle) {
@@ -199,54 +202,83 @@ type Notice = {
 }
 let notify: (notice: Notice) => void = () => {}
 
-/**
- * 用户点「存到文件 / 授权」时调用，必须在点击回调里同步发起。
- * 有句柄：请求权限后覆盖写入；否则走系统分享（iOS 存到「文件」），不支持分享时下载。
- */
-export const saveLatestBackup = async (): Promise<void> => {
-  const file = latestFile
-  if (!file) {
-    return
-  }
+// An anchor click does not tell us whether the browser actually saved the ZIP.
+export const downloadBackup = (blob: Blob, name: string) => {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
   try {
-    // iPhone 上没有文件句柄：直接同步走分享，不能在前面 await，否则会丢掉点击手势
-    const handle = supportsFileTarget() ? await loadHandle() : undefined
-    if (handle) {
-      const permission = (await handle.requestPermission?.({ mode: 'readwrite' })) ?? 'granted'
-      if (permission === 'granted') {
-        await writeTo(handle, file)
-        markSaved()
-        useAutoBackup.setState({ prompt: null })
-        notify({ key: 'backupWritten', params: { name: handle.name } })
-      }
-      return
-    }
-    if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file] })
-    } else {
-      const url = URL.createObjectURL(file)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = file.name
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(url), 10_000)
-    }
-    markSaved()
-    useAutoBackup.setState({ prompt: null })
-  } catch (error) {
-    // 用户在分享面板点了取消：保留提示，什么都不做
-    if (error instanceof DOMException && error.name === 'AbortError') {
-      return
-    }
-    notify({
-      key: 'backupFailed',
-      params: { message: error instanceof Error ? error.message : String(error) },
-      type: 'error',
-    })
+    link.href = url
+    link.download = name
+    link.hidden = true
+    document.body.appendChild(link)
+    link.click()
+  } finally {
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
   }
 }
 
-export const dismissBackupPrompt = () => useAutoBackup.setState({ prompt: null })
+export const confirmBackupDownload = () => {
+  if (useAutoBackup.getState().prompt !== 'download' || !latestFile) return
+  ++attempt
+  markSaved()
+  useAutoBackup.setState({ prompt: null })
+}
+
+// Keep share() on the click stack. A slow or superseded share must never clear a newer reminder.
+export const saveLatestBackup = async (downloadOnly = false): Promise<void> => {
+  const file = latestFile
+  if (useAutoBackup.getState().prompt === 'sharing') return
+  if (!file) {
+    useAutoBackup.setState({ prompt: 'missing' })
+    return
+  }
+  const id = ++attempt
+  const current = () => id === attempt && file === latestFile
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let downloading = false
+  useAutoBackup.setState({ prompt: 'sharing' })
+  try {
+    timer = setTimeout(() => {
+      if (current()) useAutoBackup.setState({ prompt: 'waiting' })
+    }, 8000)
+    const handle = !downloadOnly && supportsFileTarget() ? await loadHandle() : undefined
+    if (!current()) return
+    if (handle) {
+      const permission = (await handle.requestPermission?.({ mode: 'readwrite' })) ?? 'granted'
+      if (!current()) return
+      if (permission !== 'granted') {
+        useAutoBackup.setState({ prompt: 'permission' })
+        return
+      }
+      await writeTo(handle, file)
+    } else {
+      const data = { files: [file] }
+      if (downloadOnly || typeof navigator.share !== 'function' || navigator.canShare?.(data) === false) {
+        downloading = true
+        downloadBackup(file, file.name)
+        if (current()) useAutoBackup.setState({ prompt: 'download' })
+        return
+      }
+      await navigator.share(data)
+    }
+    if (!current()) return
+    markSaved()
+    useAutoBackup.setState({ prompt: null })
+    if (handle) notify({ key: 'backupWritten', params: { name: handle.name } })
+  } catch (error) {
+    if (!current()) return
+    const cancelled = error instanceof Error && error.name === 'AbortError'
+    useAutoBackup.setState({ prompt: downloading ? 'downloadFailed' : cancelled ? 'cancelled' : 'failed' })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export const dismissBackupPrompt = () => {
+  ++attempt
+  useAutoBackup.setState({ prompt: null })
+}
 
 /** 电脑浏览器：选择覆盖目标文件；选好后如果已有备份，立即写入一次 */
 export const pickBackupTarget = async (): Promise<void> => {
@@ -262,8 +294,9 @@ export const pickBackupTarget = async (): Promise<void> => {
     await (await kv()).put('kv', handle, HANDLE_KEY)
     useAutoBackup.setState({ targetName: handle.name, prompt: null })
     if (latestFile) {
-      await writeTo(handle, latestFile)
-      markSaved()
+      const file = latestFile
+      await writeTo(handle, file)
+      if (file === latestFile) markSaved()
     }
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
@@ -280,7 +313,7 @@ export const setupAutoBackup = (options: { notify: (notice: Notice) => void }) =
   void (async () => {
     try {
       const backup = await db.loadBackup(BACKUP_ID)
-      if (backup) {
+      if (backup && !latestFile) {
         latestFile = new File([backup.blob], BACKUP_FILE_NAME, { type: 'application/zip' })
         useAutoBackup.setState({
           latestAt: backup.createdAt,

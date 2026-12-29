@@ -55,6 +55,7 @@ import { closeSettings, useSettingsDialog, type SettingsSection } from './settin
 import styles from './Settings.module.css'
 import { haptic } from '../../utils/haptic.js'
 import {
+  downloadBackup,
   pickBackupTarget,
   saveLatestBackup,
   supportsFileTarget,
@@ -1214,18 +1215,15 @@ const ExportHistory = ({ disabled }: { disabled: boolean }) => {
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState<Status>(null)
 
+  const [pendingDownload, setPendingDownload] = useState(false)
   const onExport = async () => {
     setBusy(true)
+    setPendingDownload(false)
     setStatus(null)
     try {
       const { name, blob } = await exportHistory()
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = name
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(url), 10_000)
-      markExported()
+      downloadBackup(blob, name)
+      setPendingDownload(true)
     } catch (error) {
       setStatus(errorStatus('historyExportFailed', error))
     } finally {
@@ -1235,8 +1233,16 @@ const ExportHistory = ({ disabled }: { disabled: boolean }) => {
 
   return (
     <SettingCell
-      label={t('exportAllLabel')}
-      description={t('historyExportDescription')}
+      label={pendingDownload ? (
+        <>
+          {t('exportAllLabel')}
+          <Button size="s" variant="outlined" style={{ marginInlineStart: 8 }}
+            onClick={() => { markExported(); setPendingDownload(false) }}>
+            {t('backupConfirmed')}
+          </Button>
+        </>
+      ) : t('exportAllLabel')}
+      description={t(pendingDownload ? 'backupCheckDownload' : 'historyExportDescription')}
       status={status}
       action={
         <Button
